@@ -13,6 +13,11 @@
 #include "scenes/ClockScene.h"
 #include "scenes/DigitalRainScene.h"
 #include "scenes/FireScene.h"
+#include "scenes/GlowForestScene.h"
+#include "scenes/RainyStopScene.h"
+#include "scenes/CamphorTreeScene.h"
+#include "scenes/StarHillsScene.h"
+#include "scenes/IssTrackerScene.h"
 #include "scenes/ManualTextScene.h"
 #include "scenes/AutumnLakeScene.h"
 #include "scenes/MandelbrotScene.h"
@@ -24,11 +29,13 @@
 #include "scenes/StarfieldScene.h"
 #include "scenes/WarpScene.h"
 #include "scenes/WorldClockScene.h"
+#include "services/HomeLocation.h"
+#include "services/IssOrbit.h"
 #include "services/TimeService.h"
 #include "storage/SettingsStore.h"
 
 #ifndef APP_VERSION
-#define APP_VERSION "0.2.28-dev"
+#define APP_VERSION "0.2.38-dev"
 #endif
 
 namespace {
@@ -46,7 +53,8 @@ SceneManager scenes;
 
 ManualTextScene textScene(display);
 ClockScene clockScene(display, timeService);
-WorldClockScene worldScene(display, timeService);
+HomeLocation homeLocation;
+WorldClockScene worldScene(display, timeService, homeLocation);
 FireScene fireScene(display);
 DigitalRainScene rainScene(display);
 StarfieldScene starScene(display);
@@ -56,10 +64,16 @@ MandelbrotScene mandelScene(display);
 AutumnLakeScene autumnScene(display);
 MoonIslandScene islandScene(display);
 DogFetchScene dogScene(display);
+GlowForestScene glowForestScene(display);
+StarHillsScene starHillsScene(display);
+RainyStopScene rainyStopScene(display);
+CamphorTreeScene camphorTreeScene(display);
 DriveScene driveScene(display);
 SysInfoScene sysInfoScene(display, network, APP_VERSION, "?", false, 0);
 
-WebController web(scenes, textScene, display, settings, network, timeService);
+IssOrbit issOrbit;
+IssTrackerScene issScene(display, issOrbit, timeService);
+WebController web(scenes, textScene, display, settings, network, timeService, issOrbit, homeLocation);
 bool markedStable = false;
 
 void haltWithError(const char* message) {
@@ -92,9 +106,11 @@ void setup() {
     fm::seed(esp_random());
 
     if (!settings.begin()) Serial.println("[settings] NVS unavailable; defaults will be used");
+    issOrbit.load(settings);
+    homeLocation.load(settings);
     if (!display.begin(DisplayTuning::load(settings))) haltWithError("[boot] display initialization failed");
 
-    // Die Weboberflaeche ist in die Firmware eingebettet; LittleFS ist nur optional (WEB_UI_FROM_FS).
+    // The web UI is embedded in the firmware; LittleFS is optional (WEB_UI_FROM_FS).
     const esp_partition_t* fsPart =
         esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, nullptr);
     if (fsPart)
@@ -129,7 +145,12 @@ void setup() {
     scenes.add(autumnScene);
     scenes.add(islandScene);
     scenes.add(dogScene);
+    scenes.add(glowForestScene);
+    scenes.add(starHillsScene);
+    scenes.add(rainyStopScene);
+    scenes.add(camphorTreeScene);
     scenes.add(driveScene);
+    scenes.add(issScene);
     scenes.add(sysInfoScene);
 
     restoreOptions();

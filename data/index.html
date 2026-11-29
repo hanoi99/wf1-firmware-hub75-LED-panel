@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,78 +11,103 @@
 <main class="layout">
   <header class="topbar">
     <div><p class="eyebrow">WF1 · 64 × 64</p><h1>Matrix Control</h1></div>
-    <div class="status" id="connection"><span class="dot"></span><span>Verbinde …</span></div>
+    <div class="status" id="connection"><span class="dot"></span><span>Connecting …</span></div>
   </header>
 
   <section class="panel current">
-    <div><p class="eyebrow" id="mode-label">AKTIVE SZENE</p><h2 id="active-title">–</h2></div>
+    <div><p class="eyebrow" id="mode-label">ACTIVE SCENE</p><h2 id="active-title">–</h2></div>
     <span class="live" id="live">LIVE</span>
   </section>
 
   <section class="section">
-    <p class="eyebrow">SZENEN</p>
-    <div id="scene-groups"><p class="hint">Szenen werden geladen …</p></div>
+    <p class="eyebrow">SCENES</p>
+    <div id="scene-groups"><p class="hint">Loading scenes …</p></div>
   </section>
 
   <section class="panel" id="settings-panel" hidden>
-    <div class="heading"><div><p class="eyebrow">EINSTELLUNGEN</p><h2 id="settings-title"></h2></div></div>
+    <div class="heading"><div><p class="eyebrow">SETTINGS</p><h2 id="settings-title"></h2></div></div>
     <div id="text-box" hidden>
       <label for="message">Text <small id="counter"></small></label>
-      <textarea id="message" rows="3" placeholder="Dein Text … (Zeilenumbruch möglich)"></textarea>
-      <button class="primary" id="text-send" type="button">Text anzeigen</button>
+      <textarea id="message" rows="3" placeholder="Your text … (line breaks allowed)"></textarea>
+      <button class="primary" id="text-send" type="button">Show text</button>
     </div>
     <div id="options" class="form-grid"></div>
   </section>
 
   <section class="panel">
-    <div class="heading"><div><p class="eyebrow">AUTOMATIK</p><h2>Demo-Modus</h2></div>
+    <div class="heading"><div><p class="eyebrow">AUTOMATIC</p><h2>Demo mode</h2></div>
       <label class="switch"><input type="checkbox" id="demo-on"><span></span></label></div>
-    <p class="hint">Wechselt automatisch durch die gewählten Szenen. Eine manuelle Szenenwahl beendet die Demo.</p>
-    <label for="demo-sec">Wechsel alle <output id="demo-sec-out">20</output> s</label>
+    <p class="hint">Cycles through the selected scenes automatically. Picking a scene manually ends the demo.</p>
+    <label for="demo-sec">Switch every <output id="demo-sec-out">20</output> s</label>
     <input id="demo-sec" type="range" min="5" max="300" step="5" value="20">
     <div id="demo-ids" class="chips"></div>
   </section>
 
   <section class="panel">
-    <div class="heading"><div><p class="eyebrow">DISPLAY</p><h2>Helligkeit</h2></div><output id="brightness-value">96</output></div>
+    <div class="heading"><div><p class="eyebrow">LOCATION</p><h2>Home position</h2></div><output id="home-state">–</output></div>
+    <label for="home-lat">Latitude (°, north positive)</label>
+    <input id="home-lat" type="number" step="0.01" min="-90" max="90" placeholder="50.11">
+    <label for="home-lon">Longitude (°, east positive)</label>
+    <input id="home-lon" type="number" step="0.01" min="-180" max="180" placeholder="8.68">
+    <button class="primary" id="home-save" type="button">Save position</button>
+    <p class="hint">Used for the blinking home marker and the DAY / NGT label on the world map. Default: Frankfurt am Main (50.11 / 8.68).</p>
+  </section>
+
+  <section class="panel">
+    <div class="heading"><div><p class="eyebrow">ISS TRACKER</p><h2>ISS position</h2></div><output id="iss-state">–</output></div>
+    <p class="hint" id="iss-info">–</p>
+    <label for="iss-lat">Latitude (°, north positive)</label>
+    <input id="iss-lat" type="number" step="0.01" min="-51.6" max="51.6" placeholder="e.g. 32.5">
+    <label for="iss-lon">Longitude (°, east positive)</label>
+    <input id="iss-lon" type="number" step="0.01" min="-180" max="180" placeholder="e.g. -45.3">
+    <label for="iss-dir">Heading</label>
+    <select id="iss-dir"><option value="n">North (latitude increasing)</option><option value="s">South (latitude decreasing)</option></select>
+    <button class="primary" id="iss-save" type="button">Set position (now)</button>
+    <p class="hint">Look at a live ISS tracker (e.g. wheretheiss.at), enter the current position and press the button right away. The board then calculates the orbit by itself, with no internet access. The heading is north if the latitude is increasing. The error grows by a few degrees per day, so set the position again now and then.</p>
+  </section>
+
+  <section class="panel">
+    <div class="heading"><div><p class="eyebrow">DISPLAY</p><h2>Brightness</h2></div><output id="brightness-value">96</output></div>
     <input id="brightness" type="range" min="1" max="180" value="96">
-    <p class="hint">Obergrenze bewusst begrenzt, bis die Stromversorgung des Panels sicher dimensioniert ist.</p>
+    <p class="hint">The upper limit is deliberately capped until the panel's power supply is sized safely.</p>
   </section>
 
   <section class="panel">
-    <div class="heading"><div><p class="eyebrow">DISPLAY</p><h2>Panel-Timing (Flackern)</h2></div><output id="disp-state">–</output></div>
+    <div class="heading"><div><p class="eyebrow">DISPLAY</p><h2>Panel timing (flicker)</h2></div><output id="disp-state">–</output></div>
     <p class="hint" id="disp-info">–</p>
-    <label for="disp-spd">Pixeltakt</label>
-    <select id="disp-spd"><option value="8">8 MHz (ruhigstes Bild)</option><option value="16">16 MHz</option><option value="20">20 MHz (schnellste)</option></select>
-    <label for="disp-lat">Latch-Blanking (0 = automatisch)</label>
+    <label for="disp-spd">Pixel clock</label>
+    <select id="disp-spd"><option value="8">8 MHz (calmest picture)</option><option value="16">16 MHz</option><option value="20">20 MHz (fastest)</option></select>
+    <label for="disp-lat">Latch blanking (0 = library default, not with 16/20 MHz)</label>
     <input id="disp-lat" type="number" min="0" max="32" value="8">
-    <label for="disp-clk">Takt-Phase</label>
-    <select id="disp-clk"><option value="1">Normal</option><option value="0">Invertiert</option></select>
-    <label for="disp-bits">Farbtiefe (weniger = mehr freier Speicher für WLAN)</label>
-    <select id="disp-bits"><option value="4">4 Bit</option><option value="5">5 Bit</option><option value="6">6 Bit (Standard)</option><option value="7">7 Bit</option><option value="8">8 Bit (nur mit Single Buffer)</option></select>
-    <label for="disp-hz">Min. Bildwiederholrate (höher = weniger RAM)</label>
-    <select id="disp-hz"><option value="60">60 Hz</option><option value="100">100 Hz (Standard)</option><option value="120">120 Hz</option><option value="150">150 Hz</option></select>
+    <label for="disp-clk">Clock phase</label>
+    <select id="disp-clk"><option value="1">Normal</option><option value="0">Inverted</option></select>
+    <label for="disp-xo">Picture shift (columns; +1 moves the picture right, wraps around)</label>
+    <select id="disp-xo"><option value="-3">-3</option><option value="-2">-2</option><option value="-1">-1</option><option value="0">0 (default)</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select>
+    <label for="disp-bits">Colour depth (fewer bits = more free memory for WiFi)</label>
+    <select id="disp-bits"><option value="4">4 bit</option><option value="5">5 bit</option><option value="6">6 bit</option><option value="7">7 bit</option><option value="8">8 bit (best quality, needs the most RAM)</option></select>
+    <label for="disp-hz">Min. refresh rate (higher = less RAM)</label>
+    <select id="disp-hz"><option value="60">60 Hz</option><option value="100">100 Hz (default)</option><option value="120">120 Hz</option><option value="150">150 Hz</option></select>
     <label for="disp-db">Double Buffer</label>
-    <select id="disp-db"><option value="1">An (empfohlen)</option><option value="0">Aus</option></select>
-    <button class="primary" id="disp-save" type="button">Speichern &amp; neu starten</button>
-    <button class="ghost" id="disp-reset" type="button">Standardwerte</button>
-    <p class="hint">Aenderungen starten das Board neu (ca. 10 s). Die Einstellung bleibt gespeichert.</p>
+    <select id="disp-db"><option value="1">On (recommended)</option><option value="0">Off</option></select>
+    <button class="primary" id="disp-save" type="button">Save &amp; restart</button>
+    <button class="ghost" id="disp-reset" type="button">Defaults</button>
+    <p class="hint">Changes restart the board (about 10 s) and are stored. If the board does not run stably for 30 s afterwards, the default timing is restored automatically.</p>
   </section>
 
   <section class="panel">
-    <div class="heading"><div><p class="eyebrow">NETZWERK</p><h2>WLAN</h2></div><button type="button" id="wifi-scan" class="ghost">Suchen</button></div>
+    <div class="heading"><div><p class="eyebrow">NETWORK</p><h2>WiFi</h2></div><button type="button" id="wifi-scan" class="ghost">Scan</button></div>
     <p class="hint" id="wifi-info">–</p>
-    <label for="wifi-ssid">Netzwerk (SSID)</label>
+    <label for="wifi-ssid">Network (SSID)</label>
     <input id="wifi-ssid" list="wifi-list" autocomplete="off" maxlength="32">
     <datalist id="wifi-list"></datalist>
-    <label for="wifi-pass">Passwort</label>
+    <label for="wifi-pass">Password</label>
     <input id="wifi-pass" type="password" autocomplete="new-password" maxlength="63">
-    <button class="primary" id="wifi-save" type="button">WLAN speichern & verbinden</button>
-    <button class="ghost" id="wifi-forget" type="button">WLAN vergessen &amp; neu starten</button>
-    <p class="hint">Löscht das gespeicherte Heimnetz. Das Board startet neu und öffnet nur das Setup-WLAN „LED-Matrix-Setup“ (192.168.4.1).</p>
+    <button class="primary" id="wifi-save" type="button">Save WiFi &amp; connect</button>
+    <button class="ghost" id="wifi-forget" type="button">Forget WiFi &amp; restart</button>
+    <p class="hint">Deletes the saved home network. The board restarts and only opens the setup network "LED-Matrix-Setup" (192.168.4.1).</p>
   </section>
 
-  <footer><span>Firmware <span id="version">–</span> · <span id="sys">–</span></span><span id="message-status">Bereit</span></footer>
+  <footer><span>Firmware <span id="version">–</span> · <span id="sys">–</span></span><span id="message-status">Ready</span></footer>
 </main>
 <script src="/app.js"></script>
 </body>

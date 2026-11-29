@@ -1,6 +1,6 @@
-// Startet den ECHTEN WebController samt allen Szenen und bedient ihn ueber stdin/stdout:
-//   Eingabe : METHODE<TAB>URI<TAB>urlencoded-body
-//   Ausgabe : HTTP-Code<TAB>Content-Encoding<TAB>Body
+// Runs the REAL WebController with all scenes and serves it over stdin/stdout:
+//   input : METHOD<TAB>URI<TAB>urlencoded-body
+//   output: HTTP code<TAB>Content-Encoding<TAB>body
 #include <iostream>
 #include <sstream>
 #include "app/SceneManager.h"
@@ -10,6 +10,11 @@
 #include "scenes/ClockScene.h"
 #include "scenes/DigitalRainScene.h"
 #include "scenes/FireScene.h"
+#include "scenes/GlowForestScene.h"
+#include "scenes/RainyStopScene.h"
+#include "scenes/CamphorTreeScene.h"
+#include "scenes/StarHillsScene.h"
+#include "scenes/IssTrackerScene.h"
 #include "scenes/MandelbrotScene.h"
 #include "scenes/AutumnLakeScene.h"
 #include "scenes/DogFetchScene.h"
@@ -37,13 +42,13 @@ int main() {
     DisplayDriver display; display.begin(DisplayTuning());
     TimeService timeService; SettingsStore settings; settings.begin();
     NetworkService network(settings); SceneManager scenes;
-    ManualTextScene text(display); ClockScene clock(display, timeService); WorldClockScene world(display, timeService);
+    ManualTextScene text(display); ClockScene clock(display, timeService); HomeLocation homeLocation; WorldClockScene world(display, timeService, homeLocation);
     FireScene fire(display); DigitalRainScene rain(display);
     StarfieldScene stars(display); WarpScene warp(display); PlasmaScene plasma(display);
-    MandelbrotScene mandel(display); AutumnLakeScene autumn(display); MoonIslandScene island(display); DogFetchScene dog(display); DriveScene drive(display);
-    for (IScene* s : std::initializer_list<IScene*>{&text, &clock, &world, &fire, &rain, &stars, &warp, &plasma, &mandel, &autumn, &island, &dog, &drive}) scenes.add(*s);
+    MandelbrotScene mandel(display); AutumnLakeScene autumn(display); MoonIslandScene island(display); DogFetchScene dog(display); GlowForestScene glowforest(display); StarHillsScene starhills(display); RainyStopScene rainstop(display); CamphorTreeScene camphor(display); DriveScene drive(display); IssOrbit issOrbit; IssTrackerScene iss(display, issOrbit, timeService);
+    for (IScene* s : std::initializer_list<IScene*>{&text, &clock, &world, &fire, &rain, &stars, &warp, &plasma, &mandel, &autumn, &island, &dog, &glowforest, &starhills, &rainstop, &camphor, &drive, &iss}) scenes.add(*s);
     scenes.activate("fire");
-    WebController web(scenes, text, display, settings, network, timeService);
+    WebController web(scenes, text, display, settings, network, timeService, issOrbit, homeLocation);
     web.begin();
     std::string line;
     while (std::getline(std::cin, line)) {

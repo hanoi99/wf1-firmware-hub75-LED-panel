@@ -1,5 +1,5 @@
-// Host-Simulator: kompiliert die echten Szenen/Manager/Renderer und schreibt Frames als .rgb (64x64x3).
-// Aufruf: sim <outdir> <szene> <dauerMs> <alleMs> [utc=<epoch>] [text=...] [key=value ...]
+// Host simulator: compiles the real scenes/manager/renderer and writes frames as .rgb (64x64x3).
+// Usage: sim <outdir> <scene> <durationMs> <everyMs> [utc=<epoch>] [text=...] [key=value ...]
 //         sim selftest
 #include <sys/stat.h>
 #include "Arduino.h"
@@ -9,6 +9,11 @@
 #include "scenes/ClockScene.h"
 #include "scenes/DigitalRainScene.h"
 #include "scenes/FireScene.h"
+#include "scenes/GlowForestScene.h"
+#include "scenes/RainyStopScene.h"
+#include "scenes/CamphorTreeScene.h"
+#include "scenes/StarHillsScene.h"
+#include "scenes/IssTrackerScene.h"
 #include "scenes/MandelbrotScene.h"
 #include "scenes/AutumnLakeScene.h"
 #include "scenes/DogFetchScene.h"
@@ -29,7 +34,8 @@ static TimeService timeService;
 static SceneManager scenes;
 static ManualTextScene text(display);
 static ClockScene clockS(display, timeService);
-static WorldClockScene world(display, timeService);
+static HomeLocation homeLocation;
+static WorldClockScene world(display, timeService, homeLocation);
 static FireScene fire(display);
 static DigitalRainScene rain(display);
 static StarfieldScene stars(display);
@@ -39,13 +45,19 @@ static MandelbrotScene mandel(display);
 static AutumnLakeScene autumn(display);
 static MoonIslandScene island(display);
 static DogFetchScene dog(display);
+static GlowForestScene glowforest(display);
+static StarHillsScene starhills(display);
+static RainyStopScene rainstop(display);
+static CamphorTreeScene camphor(display);
 static DriveScene drive(display);
+static IssOrbit issOrbit;
+static IssTrackerScene iss(display, issOrbit, timeService);
 
 static void setup() {
     fm::seed(12345);
     timeService.begin();
     display.begin(DisplayTuning());
-    for (IScene* s : std::initializer_list<IScene*>{&text, &clockS, &world, &fire, &rain, &stars, &warp, &plasma, &mandel, &autumn, &island, &dog, &drive})
+    for (IScene* s : std::initializer_list<IScene*>{&text, &clockS, &world, &fire, &rain, &stars, &warp, &plasma, &mandel, &autumn, &island, &dog, &glowforest, &starhills, &rainstop, &camphor, &drive, &iss})
         scenes.add(*s);
 }
 
@@ -63,7 +75,7 @@ static int fails = 0;
 static int selftest() {
     setup();
     sim_epoch0 = 1793000000;
-    // 1) Optionen: Schlüssel-Längen (NVS <=15), Wertebereiche, Defaults
+    // 1) options: key lengths (NVS <=15), value ranges, defaults
     for (uint8_t i = 0; i < scenes.count(); ++i) {
         IScene* s = scenes.at(i);
         CHECK(strlen(s->id()) <= 6, "id too long: %s", s->id());
@@ -78,7 +90,7 @@ static int selftest() {
             CHECK(s->setOption(o->key, def), "setOption def failed %s", key.c_str());
         }
     }
-    // 2) jede Szene: Frames laufen lassen, mit allen Optionswerten (Select/Toggle), Front-Buffer nicht leer
+    // 2) every scene: run frames with all option values (select/toggle), front buffer not empty
     for (uint8_t i = 0; i < scenes.count(); ++i) {
         IScene* s = scenes.at(i);
         scenes.activate(s->id());
@@ -106,11 +118,26 @@ static int selftest() {
     SettingsStore st; st.begin();
     st.putInt("x", 5); CHECK(st.getInt("x", 0) == 5, "settings int");
     CHECK(st.noteBoot() == 0, "boot0"); CHECK(st.noteBoot() == 1, "boot1"); st.markStable(); CHECK(st.noteBoot() == 0, "boot reset");
-    // 6) Sonnenstand: 2026-06-21 12:00 UTC: Deklination ~23.4 Grad; Subsolarlänge ~0 (+/- 2 Grad Zeitgleichung)
+    // 6) sun position: 2026-06-21 12:00 UTC: declination ~23.4 deg; subsolar longitude ~0 (+/- 2 deg equation of time)
     struct tm tm{}; tm.tm_year = 126; tm.tm_mon = 5; tm.tm_mday = 21; tm.tm_hour = 12;
     time_t t0 = timegm(&tm); auto sun = sunPosition(t0);
     CHECK(fabsf((float)sun.declRad * 57.2958f - 23.43f) < 0.3f, "decl %f", (float)sun.declRad * 57.2958f);
     CHECK(fabsf((float)sun.subLonDeg) < 3.0f, "sub lon %f", (float)sun.subLonDeg);
+    // 7) ISS orbit model: seeded position is reproduced, latitude stays within the inclination,
+    //    one orbital period later the latitude is back (longitude moved west by Earth rotation ~23 deg)
+    {
+        IssOrbit o; o.seed(30.0f, -40.0f, true, 1793000000);
+        float la, lo; o.positionAt(1793000000, la, lo);
+        CHECK(fabsf(la - 30.0f) < 0.05f && fabsf(lo + 40.0f) < 0.05f, "iss seed %f %f", la, lo);
+        float maxLat = 0;
+        for (int i = 0; i < 6000; i += 30) { o.positionAt(1793000000 + i, la, lo); maxLat = fmaxf(maxLat, fabsf(la)); }
+        CHECK(maxLat > 51.0f && maxLat < 51.7f, "iss max lat %f", maxLat);
+        o.positionAt(1793000000 + 5560, la, lo);
+        CHECK(fabsf(la - 30.0f) < 0.1f, "iss period lat %f", la);
+        CHECK(fabsf(lo - (-40.0f - 22.9f)) < 1.5f, "iss period lon %f", lo);
+        IssOrbit d; d.seed(30.0f, -40.0f, false, 1793000000); d.positionAt(1793000000 + 60, la, lo);
+        CHECK(la < 30.0f, "iss descending %f", la);
+    }
     fprintf(stderr, fails ? "SELFTEST FAILED (%d)\n" : "SELFTEST OK\n", fails);
     return fails ? 1 : 0;
 }
@@ -130,6 +157,7 @@ int main(int argc, char** argv) {
         if (k == "utc") sim_epoch0 = atol(v.c_str());
         else if (k == "text") text.setText(v.c_str());
     }
+    issOrbit.seed(35.0f, -60.0f, true, sim_epoch0);
     scenes.activate(id);
     IScene* s = scenes.find(id);
     for (int i = 5; i < argc; ++i) {

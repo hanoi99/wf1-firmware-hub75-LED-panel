@@ -1,6 +1,6 @@
 #pragma once
-// Mock der HUB75-Library: gleiche API-Teilmenge, Doppelpuffer wie das Original
-// (nach flip enthält der neue Rückpuffer den veralteten Frame von vor 2 Frames).
+// Mock of the HUB75 library: same API subset, double buffer like the original
+// (after a flip the new back buffer holds the stale frame from 2 frames ago).
 #include "Arduino.h"
 #include "Adafruit_GFX.h"
 struct HUB75_I2S_CFG {
@@ -37,6 +37,7 @@ public:
     const uint8_t* front() const { return buf_[cfg_.double_buff ? back_ ^ 1 : back_]; }
     int flips = 0;
     int calculated_refresh_rate = 100;
+    int8_t col_offset = 0;
 private:
     HUB75_I2S_CFG cfg_;
     uint8_t buf_[2][64 * 64 * 3]{};

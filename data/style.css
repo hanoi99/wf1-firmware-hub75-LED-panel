@@ -19,7 +19,7 @@ h1,h2{margin:0}h1{font-size:28px}h2{font-size:19px}
 .scene-card:hover{border-color:var(--accent)}
 .scene-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:#17323f}
 .scene-card.off{opacity:.55}
-.scene-icon{font-size:20px}.scene-card small{font-size:12px}
+.scene-card small{font-size:12px}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
 input,select,textarea{width:100%;background:#0e1621;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}

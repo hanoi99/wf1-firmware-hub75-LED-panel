@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Mock des Geraete-HTTP-API, damit die Weboberflaeche (data/) ohne Hardware testbar ist.
-Die Szenenliste stammt aus dem echten C++-Code:  bash tools/sim/build.sh && python3 tools/ui_mock/mock_server.py
-Aufruf: mock_server.py [port]   ->  http://localhost:8080/"""
+"""Mock of the device HTTP API so the web UI (data/) can be tested without hardware.
+The scene list comes from the real C++ code:  bash tools/sim/build.sh && python3 tools/ui_mock/mock_server.py
+Usage: mock_server.py [port]   ->  http://localhost:8080/"""
 import json, os, subprocess, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
@@ -57,4 +57,4 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
-    print(f"UI-Mock auf http://localhost:{port}/"); ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+    print(f"UI mock on http://localhost:{port}/"); ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()

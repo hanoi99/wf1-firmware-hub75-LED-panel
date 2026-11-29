@@ -7,9 +7,9 @@ char randomGlyph() { return GLYPHS[fm::rnd(sizeof(GLYPHS) - 1)]; }
 }
 
 DigitalRainScene::DigitalRainScene(DisplayDriver& display) : BaseScene(display) {
-    addSelect("color", "Farbe", "Grün|Blau|Rot|Gold|Weiß|Regenbogen", 0);
-    addRange("speed", "Geschwindigkeit", 1, 10, 5);
-    addRange("dens", "Dichte", 1, 10, 7);
+    addSelect("color", "Colour", "Green|Blue|Red|Gold|White|Rainbow", 0);
+    addRange("speed", "Speed", 1, 10, 5);
+    addRange("dens", "Density", 1, 10, 7);
 }
 
 void DigitalRainScene::respawn(Column& c, bool initial) {

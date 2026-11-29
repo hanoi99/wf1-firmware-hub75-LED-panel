@@ -7,7 +7,7 @@ class DigitalRainScene : public BaseScene {
 public:
     explicit DigitalRainScene(DisplayDriver& display);
     const char* id() const override { return "rain"; }
-    const char* title() const override { return "Matrix-Regen"; }
+    const char* title() const override { return "Digital rain"; }
     uint16_t frameIntervalMs() const override { return 50; }
     void begin() override;
 

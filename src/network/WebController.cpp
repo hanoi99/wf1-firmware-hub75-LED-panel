@@ -16,7 +16,7 @@
 #endif
 
 #ifndef APP_VERSION
-#define APP_VERSION "0.2.28-dev"
+#define APP_VERSION "0.2.38-dev"
 #endif
 
 namespace {
@@ -50,7 +50,7 @@ String mimeType(const String& path) {
 bool parseInt(const String& value, long minimum, long maximum, long& result) {
     if (value.length() == 0 || value.length() > 10) return false;
     for (size_t i = 0; i < value.length(); ++i)
-        if (!isDigit(value[i])) return false;
+        if (!isDigit(value[i]) && !(i == 0 && value[i] == '-' && value.length() > 1)) return false;
     const long parsed = value.toInt();
     if (parsed < minimum || parsed > maximum) return false;
     result = parsed;
@@ -93,6 +93,8 @@ void WebController::begin() {
     route("/api/text", HTTP_POST, &WebController::setText);
     route("/api/brightness", HTTP_POST, &WebController::setBrightness);
     route("/api/display", HTTP_POST, &WebController::postDisplay);
+    route("/api/iss", HTTP_POST, &WebController::postIss);
+    route("/api/home", HTTP_POST, &WebController::postHome);
     route("/api/demo", HTTP_POST, &WebController::setDemo);
     route("/api/wifi", HTTP_GET, &WebController::getWifi);
     route("/api/wifi", HTTP_POST, &WebController::postWifi);
@@ -130,7 +132,7 @@ void WebController::serveFile() {
         return;
     }
 #ifdef WEB_UI_FROM_FS
-    // Entwicklungsmodus: Dateien aus LittleFS (pio run -t uploadfs) statt der eingebetteten Kopie
+    // Development mode: serve files from LittleFS (pio run -t uploadfs) instead of the embedded copy
     File file = LittleFS.open(path, "r");
     if (file) {
         server_.sendHeader("Cache-Control", "no-cache");
@@ -189,8 +191,18 @@ void WebController::sendStatus() {
     json += ",\"disp\":{\"db\":" + String(display_.doubleBuffered() ? "true" : "false");
     json += ",\"want\":" + String(dt.doubleBuf ? "true" : "false");
     json += ",\"spd\":" + String(dt.speedMHz) + ",\"lat\":" + String(dt.latch) + ",\"hzmin\":" + String(dt.minHz) + ",\"bits\":" + String(display_.colorBits()) + ",\"wbits\":" + String(dt.bits) + ",\"heap\":" + String(ESP.getFreeHeap());
-    json += ",\"clk\":" + String(dt.clkphase ? "true" : "false");
+    json += ",\"clk\":" + String(dt.clkphase ? "true" : "false") + ",\"xo\":" + String(dt.colShift);
     json += ",\"hz\":" + String(display_.refreshHz()) + "}";
+    json += ",\"home\":{\"lat\":" + String(home_.lat, 2) + ",\"lon\":" + String(home_.lon, 2) + "}";
+    json += ",\"iss\":{\"set\":" + String(iss_.valid() ? "true" : "false");
+    if (iss_.valid()) {
+        float la, lo;
+        const time_t nowUtc = time_.utcNow();
+        iss_.positionAt(nowUtc ? nowUtc : iss_.seedTime(), la, lo);
+        json += ",\"lat\":" + String(la, 2) + ",\"lon\":" + String(lo, 2) +
+                ",\"age\":" + String(nowUtc ? (long)((nowUtc - iss_.seedTime()) / 60) : 0L);
+    }
+    json += "}";
     json += ",\"scenes\":[";
     for (uint8_t i = 0; i < scenes_.count(); ++i) {
         if (i) json += ",";
@@ -200,7 +212,7 @@ void WebController::sendStatus() {
     sendJson(200, json);
 }
 
-// Leichter Abruf fuer das regelmaessige Polling der Weboberflaeche (alle 4 s).
+// Lightweight endpoint for the web UI's regular polling (every 4 s).
 void WebController::sendState() {
     IScene* cur = scenes_.active();
     String json = "{\"scene\":\"" + String(scenes_.activeId()) + "\"";
@@ -264,6 +276,31 @@ void WebController::setBrightness() {
     sendJson(200, "{\"ok\":true}");
 }
 
+// Sets the user's home position (world map marker and DAY/NGT label): lat -90..90, lon -180..180.
+void WebController::postHome() {
+    if (server_.arg("lat").length() == 0 || server_.arg("lon").length() == 0) { sendError(400, "lat and lon are required"); return; }
+    const float lat = server_.arg("lat").toFloat(), lon = server_.arg("lon").toFloat();
+    if (fabsf(lat) > 90.0f || fabsf(lon) > 180.0f) { sendError(400, "lat must be within +-90 and lon within +-180"); return; }
+    home_.set(lat, lon, settings_);
+    sendJson(200, "{\"ok\":true}");
+}
+
+// Seeds the offline ISS model: lat (-52..52), lon (-180..180), dir=n|s (heading north / south).
+// The seed time is "now" (UTC), so the values should be read from a live tracker right before sending.
+void WebController::postIss() {
+    const time_t utc = time_.utcNow();
+    if (utc == 0) { sendError(409, "time not set yet (needs NTP)"); return; }
+    const float lat = server_.arg("lat").toFloat(), lon = server_.arg("lon").toFloat();
+    const String dir = server_.arg("dir");
+    if (server_.arg("lat").length() == 0 || server_.arg("lon").length() == 0 || fabsf(lat) > 51.7f || fabsf(lon) > 180.0f) {
+        sendError(400, "lat must be within +-51.6 and lon within +-180"); return;
+    }
+    if (dir != "n" && dir != "s") { sendError(400, "dir must be n or s"); return; }
+    iss_.seed(lat, lon, dir == "n", utc);
+    iss_.save(settings_);
+    sendJson(200, "{\"ok\":true}");
+}
+
 // Panel timing (flicker tuning). The I2S/LCD DMA engine can only be configured at boot,
 // so the values are stored and the board restarts shortly after the reply.
 void WebController::postDisplay() {
@@ -289,11 +326,15 @@ void WebController::postDisplay() {
         if (!parseInt(server_.arg("hz"), 60, 200, v)) { sendError(400, "hz must be 60-200"); return; }
         t.minHz = (uint8_t)v;
     }
+    if (server_.hasArg("xo")) {
+        if (!parseInt(server_.arg("xo"), -3, 3, v)) { sendError(400, "xo must be -3..3"); return; }
+        t.colShift = (int8_t)v;
+    }
     if (server_.hasArg("db")) {
         if (!parseInt(server_.arg("db"), 0, 1, v)) { sendError(400, "db must be 0 or 1"); return; }
         t.doubleBuf = v != 0;
     }
-    if (!DisplayTuning::combinationOk(t.speedMHz, t.latch)) { sendError(400, "Latch 0 ist mit 16/20 MHz nicht erlaubt (Panel bleibt sonst dunkel)"); return; }
+    if (!DisplayTuning::combinationOk(t.speedMHz, t.latch)) { sendError(400, "latch 0 is not allowed with 16/20 MHz (the panel would stay dark)"); return; }
     t.save(settings_);
     restartAt_ = millis() + 800;
     if (restartAt_ == 0) restartAt_ = 1;
@@ -331,7 +372,7 @@ void WebController::setDemo() {
 
 void WebController::wifiJson(String& json) {
     if (scanning_) {
-        const String res = network_.scanJson();   // "null" solange der Scan laeuft
+        const String res = network_.scanJson();   // "null" while the scan is running
         if (res != "null") { networks_ = res; scanning_ = false; }
     }
     json = String("{\"connected\":") + (network_.connected() ? "true" : "false") +

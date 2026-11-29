@@ -58,6 +58,7 @@ bool DisplayDriver::begin(const DisplayTuning& tuning) {
         return false;
     }
 
+    matrix_->col_offset = tuning_.colShift;
     matrix_->setTextWrap(false);
     setBrightness(BoardConfig::DEFAULT_BRIGHTNESS);
     clear();

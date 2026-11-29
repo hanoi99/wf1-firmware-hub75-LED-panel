@@ -1,4 +1,4 @@
-// Test-WebServer: ruft die vom WebController registrierten Routen wie ein Browser auf.
+// Test web server: calls the routes registered by the WebController like a browser would.
 #pragma once
 #include <Arduino.h>
 #include <functional>

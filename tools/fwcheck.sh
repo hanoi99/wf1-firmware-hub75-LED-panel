@@ -1,7 +1,7 @@
 #!/bin/bash
-# Syntax-/Typpruefung der Firmware-Dateien, die der Simulator nicht abdeckt (WLAN, Webserver,
-# FreeRTOS-Task, RTC), gegen kleine Stub-Header. Ersetzt KEINEN echten PlatformIO-Build,
-# faengt aber Tippfehler und falsche Schnittstellen zwischen den eigenen Klassen ab.
+# Syntax/type check of the firmware files the simulator does not cover (WiFi, web server,
+# FreeRTOS task, RTC) against small stub headers. Does NOT replace a real PlatformIO build,
+# but catches typos and wrong interfaces between the project's own classes.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 rc=0
 python3 "$ROOT/tools/check_includes.py" || rc=1

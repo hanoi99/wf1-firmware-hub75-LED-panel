@@ -8,7 +8,7 @@ class MoonIslandScene : public BaseScene {
 public:
     explicit MoonIslandScene(DisplayDriver& display);
     const char* id() const override { return "island"; }
-    const char* title() const override { return "Mondinsel"; }
+    const char* title() const override { return "Moon island"; }
     uint16_t frameIntervalMs() const override { return 60; }
     void begin() override;
 

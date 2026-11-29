@@ -22,9 +22,9 @@ uint32_t hash2(int x, int y) {
 
 AutumnLakeScene::AutumnLakeScene(DisplayDriver& display)
     : BaseScene(display), img_(scratch::block().bytes), pal_(scratch::block().palette) {
-    addSelect("mood", "Stimmung", "Abendrot|Morgenlicht|Sonniger Tag", 0);
-    addRange("leaves", "Fallendes Laub", 0, 12, 6);
-    addRange("ripple", "Wellen", 1, 10, 4);
+    addSelect("mood", "Mood", "Sunset|Morning light|Sunny day", 0);
+    addRange("leaves", "Falling leaves", 0, 12, 6);
+    addRange("ripple", "Waves", 1, 10, 4);
 }
 
 void AutumnLakeScene::begin() {

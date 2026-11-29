@@ -368,6 +368,7 @@ class MatrixPanel_I2S_DMA
 #endif
 {
 public:
+    int8_t col_offset = 0;   // WF1 patch: horizontal pixel shift applied when writing pixels (wraps around)
     MatrixPanel_I2S_DMA()
 #ifdef USE_GFX_LITE
         : GFX(RGB_PANEL_WIDTH, RGB_PANEL_HEIGHT)

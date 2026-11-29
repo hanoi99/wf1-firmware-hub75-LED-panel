@@ -21,9 +21,9 @@ bool palmFrond(int x, int y) {
 }
 
 MoonIslandScene::MoonIslandScene(DisplayDriver& display) : BaseScene(display) {
-    addRange("waves", "Wellen", 1, 10, 5);
-    addToggle("stars", "Sterne", true);
-    addToggle("clouds", "Wolken", true);
+    addRange("waves", "Waves", 1, 10, 5);
+    addToggle("stars", "Stars", true);
+    addToggle("clouds", "Clouds", true);
 }
 
 void MoonIslandScene::begin() {

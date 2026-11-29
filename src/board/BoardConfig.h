@@ -21,9 +21,6 @@ constexpr uint8_t PANEL_DRIVER = 0;
 constexpr uint8_t DEFAULT_BRIGHTNESS = 96;
 constexpr uint8_t MAX_BRIGHTNESS = 180;  // Conservative ceiling; raise only after power validation.
 
-// Home marker on the world map (default Berlin). Change to your own position.
-constexpr float HOME_LAT = 52.52f;
-constexpr float HOME_LON = 13.40f;
 
 constexpr const char* MDNS_HOSTNAME = "ledmatrix";
 constexpr const char* TIMEZONE = "CET-1CEST,M3.5.0,M10.5.0/3";

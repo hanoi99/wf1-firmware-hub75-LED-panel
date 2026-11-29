@@ -4,10 +4,10 @@ FireScene::FireScene(DisplayDriver& display)
     : BaseScene(display),
       heat_(*reinterpret_cast<uint8_t (*)[64][64]>(scratch::block().bytes)),
       palette_(scratch::block().palette) {
-    addRange("flame", "Flammenhöhe", 1, 10, 6);
-    addSelect("pal", "Farbe", "Feuer|Blau|Grün|Violett", 0);
-    addSelect("logs", "Holz", "Kein Holz|Zwei Scheite|Holzstapel", 2);
-    addToggle("sparks", "Funken", true);
+    addRange("flame", "Flame height", 1, 10, 6);
+    addSelect("pal", "Colour", "Fire|Blue|Green|Violet", 0);
+    addSelect("logs", "Wood", "No wood|Two logs|Log pile", 2);
+    addToggle("sparks", "Sparks", true);
     buildPalette();
 }
 
@@ -39,7 +39,7 @@ void thickLog(DisplayDriver& d, int x0, int y0, int x1, int y1, bool capGlow) {
 // Where the flames start (row of the heat source), depending on the wood.
 int FireScene::sourceRow() const {
     const int w = val(O_LOGS);
-    return w == 2 ? 55 : w == 1 ? 58 : 61;
+    return w == 2 ? 57 : w == 1 ? 59 : 63;
 }
 
 void FireScene::drawLogs() {

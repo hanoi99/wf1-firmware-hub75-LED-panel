@@ -13,7 +13,7 @@ public:
           bad_(resetBad), unstable_(unstableBoots) {}
     void setBoot(const char* reason, bool bad, uint8_t unstable) { reason_ = reason; bad_ = bad; unstable_ = unstable; }
     const char* id() const override { return "sysinfo"; }
-    const char* title() const override { return "System-Info"; }
+    const char* title() const override { return "System info"; }
     const char* category() const override { return "info"; }
     uint16_t frameIntervalMs() const override { return 250; }
     void begin() override {}

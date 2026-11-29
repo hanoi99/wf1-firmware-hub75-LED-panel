@@ -8,7 +8,7 @@ class DogFetchScene : public BaseScene {
 public:
     explicit DogFetchScene(DisplayDriver& display);
     const char* id() const override { return "dog"; }
-    const char* title() const override { return "Hund mit Ball"; }
+    const char* title() const override { return "Dog with ball"; }
     uint16_t frameIntervalMs() const override { return 50; }
     void begin() override;
 
@@ -16,12 +16,14 @@ protected:
     void render(uint32_t now) override;
 
 private:
-    enum { O_CLOUDS, O_SPEED };
+    enum { O_CLOUDS, O_SPEED, O_TIME };
     enum DogPhase : uint8_t { SIT, RUN_OUT, PICK, RUN_BACK, DROP };
     enum BallPhase : uint8_t { NONE, FLY, REST, CARRIED, GROUND_AT_DOG };
     void step();
     void drawDog(int x, int y, int dir, DogPhase pose, int frame);
     void drawBall(int x, int y);
+    void drawActors(uint32_t now);
+    void renderNight(uint32_t now);
 
     DogPhase dog_ = SIT;
     BallPhase ball_ = NONE;
@@ -32,4 +34,5 @@ private:
     int ballX_ = 0, ballY_ = 0;
     int bounce_ = 0;
     int tick_ = 0;
+    bool night_ = false;
 };

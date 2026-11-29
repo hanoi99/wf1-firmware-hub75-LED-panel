@@ -2,20 +2,20 @@
 #include "Poly.h"
 
 namespace {
-constexpr int VPX = 46, VPY = 22;      // vanishing point (road runs diagonally from top right to bottom left)
+constexpr int VPX = 32, VPY = 22;      // vanishing point: the road runs straight towards the viewer
 constexpr int K = 2400;                // perspective constant: screen row = VPY + K / depth
 constexpr int LAMP_SPACING = 420, LAMP_COUNT = 6, LAMP_NEAR = 70;
 
-inline int roadCenter(int y) { return VPX - ((y - VPY) * 11) / 16; }   // x of the road centre at row y
-inline int roadHalf(int y) { return ((y - VPY) * 15) / 16; }
+inline int roadCenter(int) { return VPX; }                          // x of the road centre at row y
+inline int roadHalf(int y) { return ((y - VPY) * 7) / 8; }
 
 struct Lamp { int x, y; bool visible; };
 }
 
 DriveScene::DriveScene(DisplayDriver& display) : BaseScene(display) {
-    addSelect("view", "Ansicht", "Seitenansicht|Frontansicht", 0);
-    addRange("speed", "Tempo", 1, 5, 3);
-    addToggle("lamps", "Straßenlaternen", true);
+    addSelect("view", "View", "Side view|Front view", 0);
+    addRange("speed", "Speed", 1, 10, 5);
+    addToggle("lamps", "Street lamps", true);
 }
 
 void DriveScene::begin() {
@@ -24,60 +24,65 @@ void DriveScene::begin() {
 }
 
 void DriveScene::drawCar(int ox, int oy, int spin) {
-    // Classic mid-size sedan seen from front-left: low wide hood, raked windshield, big
-    // twin headlights with a wide grille, bumper with lower intake and plate (no brand emblem).
-    static const fm::RGB BODY{30, 104, 64}, SIDE{22, 78, 50}, HOOD{44, 134, 84}, ROOF{50, 146, 92},
-        GLASS{22, 32, 42}, GLINT{80, 108, 126}, BUMPER{24, 70, 46}, GRILLE{14, 16, 18}, CHROME{170, 180, 180}, TIRE{22, 22, 26};
-    auto P = [&](const int (&pts)[4][2], fm::RGB c) { poly::fill(d_, pts, 4, c, ox, oy); };
-    // side body + rear quarter
-    { const int q[4][2] = {{7, 10}, {19, 10}, {16, 15}, {2, 15}}; P(q, SIDE); }
-    { const int q[4][2] = {{2, 15}, {16, 15}, {16, 26}, {2, 25}}; P(q, SIDE); }
-    // side window and roof
-    { const int q[4][2] = {{19, 10}, {22, 3}, {10, 4}, {7, 10}}; P(q, GLASS); }
-    { const int q[4][2] = {{19, 9}, {21, 4}, {16, 4}, {14, 9}}; P(q, GLINT); }
-    { const int q[4][2] = {{22, 3}, {10, 4}, {13, 1}, {25, 0}}; P(q, ROOF); }
-    { const int q[4][2] = {{25, 0}, {36, 0}, {38, 2}, {22, 3}}; P(q, ROOF); }
-    // windshield (raked) and hood
-    { const int q[4][2] = {{19, 10}, {41, 9}, {38, 2}, {22, 3}}; P(q, GLASS); }
-    { const int q[4][2] = {{22, 9}, {30, 9}, {28, 4}, {24, 4}}; P(q, GLINT); }
-    { const int q[4][2] = {{16, 15}, {44, 13}, {41, 9}, {19, 10}}; P(q, HOOD); }
+    // Sedan seen straight from the front (symmetric, like a photo taken from a chase camera in front of it):
+    // roof, raked windshield, hood, wide face with grille between two big headlights, bumper with plate and
+    // lower intake; the two front tyres peek out at the sides. ox = centre column, oy = top row (24 rows tall).
+    static const fm::RGB BODY{30, 104, 64}, SIDE{20, 72, 46}, HOOD{46, 138, 88}, ROOF{54, 150, 96},
+        GLASS{20, 30, 40}, GLINT{84, 112, 130}, BUMPER{22, 66, 42}, GRILLE{12, 14, 16}, CHROME{176, 184, 184},
+        LIGHT{238, 230, 176}, CORE{255, 255, 238}, PLATE{200, 202, 194};
+    auto H = [&](int dy, int x0, int x1, fm::RGB c) { for (int x = x0; x <= x1; ++x) d_.px(ox + x, oy + dy, c.r, c.g, c.b); };
+    auto Hs = [&](int dy, int x0, int x1, fm::RGB c) { H(dy, -x1, -x0, c); H(dy, x0, x1, c); };   // mirrored pair
+    // tyres at the sides with a tread pattern that rolls with the speed
+    for (int r = 15; r <= 23; ++r) {
+        const int t = ((r + (spin >> 4)) & 1) ? 22 : 40;
+        Hs(r, 17, 19, fm::RGB{(uint8_t)t, (uint8_t)t, (uint8_t)(t + 4)});
+    }
+    // roof and windshield with A-pillars
+    H(0, -9, 9, ROOF); H(1, -10, 10, ROOF); H(2, -10, 10, ROOF);
+    for (int r = 3; r <= 8; ++r) {
+        const int hw = 11 + (r - 3) * 4 / 5;
+        H(r, -hw, hw, GLASS);
+        Hs(r, hw + 1, hw + 2, SIDE);
+    }
+    Hs(3, 12, 13, SIDE);
+    for (int i = 0; i < 3; ++i) { d_.px(ox - 9 + i, oy + 7 - i, GLINT.r, GLINT.g, GLINT.b); d_.px(ox - 5 + i, oy + 7 - i, GLINT.r, GLINT.g, GLINT.b); }   // glints
+    H(3, -2, 2, GLASS);
+    // side mirrors
+    Hs(8, 16, 18, SIDE); Hs(9, 17, 18, SIDE);
+    // hood with a crease
+    for (int r = 9; r <= 12; ++r) { const int hw = 15 + (r - 9) * 3 / 3; H(r, -hw, hw, HOOD); d_.px(ox, oy + r, 70, 164, 108); }
     // front face
-    { const int q[4][2] = {{16, 15}, {44, 13}, {44, 24}, {16, 26}}; P(q, BODY); }
-    // grille with chrome frame, flanked by large headlights
-    { const int q[4][2] = {{25, 16}, {35, 15}, {35, 19}, {25, 20}}; P(q, GRILLE); }
-    for (int x = 25; x <= 35; ++x) d_.px(ox + x, oy + 15 + (35 - x) * 1 / 10 + (x < 30 ? 1 : 0), CHROME.r, CHROME.g, CHROME.b);
-    { const int q[4][2] = {{17, 16}, {24, 16}, {24, 20}, {17, 21}}; P(q, (fm::RGB{235, 226, 170})); }
-    { const int q[4][2] = {{36, 15}, {43, 14}, {43, 18}, {36, 19}}; P(q, (fm::RGB{235, 226, 170})); }
-    d_.px(ox + 20, oy + 18, 255, 255, 235); d_.px(ox + 21, oy + 18, 255, 255, 235);
-    d_.px(ox + 39, oy + 16, 255, 255, 235); d_.px(ox + 40, oy + 16, 255, 255, 235);
-    // lower bumper, intake and plate
-    { const int q[4][2] = {{16, 21}, {44, 19}, {44, 26}, {16, 27}}; P(q, BUMPER); }
-    { const int q[4][2] = {{18, 24}, {42, 23}, {42, 25}, {18, 26}}; P(q, GRILLE); }
-    { const int q[4][2] = {{25, 21}, {35, 21}, {35, 24}, {25, 25}}; P(q, (fm::RGB{196, 198, 190})); }
-    // wheels: near-side front (oval), rear far away (small), hidden right wheel peeking under the bumper
-    auto wheel = [&](int cx, int cy, int rx, int ry, bool hub) {
-        for (int y = -ry; y <= ry; ++y) for (int x = -rx; x <= rx; ++x)
-            if (x * x * ry * ry + y * y * rx * rx <= rx * rx * ry * ry) d_.px(ox + cx + x, oy + cy + y, TIRE.r, TIRE.g, TIRE.b);
-        if (hub) {
-            const int a = spin & 255;
-            d_.px(ox + cx + (((int)fm::sin8((uint8_t)(a + 64)) - 128) * 1 / 128), oy + cy + (((int)fm::sin8((uint8_t)a) - 128) * 2 / 128), 150, 156, 160);
-        }
-    };
-    wheel(13, 24, 3, 4, true);
-    wheel(4, 22, 2, 3, false);
-    for (int x = 41; x <= 45; ++x) d_.px(ox + x, oy + 26, TIRE.r, TIRE.g, TIRE.b);
+    for (int r = 13; r <= 24; ++r) {
+        const int hw = r >= 23 ? 16 : (r == 22 ? 17 : 18);
+        H(r, -hw, hw, r >= 19 ? BUMPER : BODY);
+    }
+    H(13, -17, 17, SIDE);                                                                   // shut line under the hood
+    // headlights: large, slightly rounded, with a bright core
+    Hs(14, 12, 16, LIGHT); Hs(15, 11, 17, LIGHT); Hs(16, 12, 17, LIGHT); Hs(17, 13, 16, SIDE);
+    Hs(15, 13, 14, CORE); Hs(16, 14, 14, CORE);
+    // grille with chrome frame and slats
+    H(14, -9, 9, CHROME); H(18, -9, 9, CHROME);                                             // complete chrome frame
+    for (int r = 15; r <= 17; ++r) { H(r, -9, 9, CHROME); H(r, -8, 8, GRILLE); }
+    H(16, -8, 8, fm::RGB{52, 56, 58});                                                      // slat
+    // bumper: plate, fog lights, lower intake
+    H(19, -4, 4, PLATE); H(20, -4, 4, PLATE); H(21, -4, 4, PLATE);
+    d_.px(ox - 2, oy + 20, 60, 60, 70); d_.px(ox + 1, oy + 20, 60, 60, 70);
+    for (int r = 19; r <= 21; ++r) Hs(r, 10, 16, GRILLE);                                  // black air intakes under the headlights
+    Hs(20, 11, 15, fm::RGB{64, 68, 72});
+    H(22, -12, 12, GRILLE); H(23, -10, 10, GRILLE);
+    H(24, -15, 15, fm::RGB{6, 8, 10});                                                      // shadow under the car
 }
 
 void DriveScene::render(uint32_t now) {
     if (val(O_VIEW) == 0) { renderSide(now); return; }
     const int speed = val(O_SPEED);
-    scroll_ += speed * 6;
+    scroll_ += speed * 4;
 
     // lamps (depth based), computed first so the road can be lit by them
     Lamp lamps[LAMP_COUNT];
     const bool lampsOn = val(O_LAMPS);
     for (int i = 0; i < LAMP_COUNT; ++i) {
-        int z = ((i * LAMP_SPACING) - (scroll_ % (LAMP_SPACING * LAMP_COUNT)) + LAMP_SPACING * LAMP_COUNT) % (LAMP_SPACING * LAMP_COUNT);
+        int z = ((i * LAMP_SPACING) + (scroll_ % (LAMP_SPACING * LAMP_COUNT))) % (LAMP_SPACING * LAMP_COUNT);   // the car drives forward: lamps wander from the front (near the viewer) to the back (horizon)
         z += LAMP_NEAR;
         const int y = VPY + K / z;
         const bool right = (i & 1) == 0;
@@ -105,7 +110,7 @@ void DriveScene::render(uint32_t now) {
         const int dy = y - VPY;
         const int xc = roadCenter(y), w = roadHalf(y);
         const int depth = dy > 0 ? K / dy : 9999;
-        const int phase = (depth + scroll_) >> 4;
+        const int phase = (depth - scroll_) >> 4;
         for (int x = 0; x < 64; ++x) {
             const int off = x - xc;
             fm::RGB c;
@@ -154,7 +159,7 @@ void DriveScene::render(uint32_t now) {
     }
     // the car, slightly bobbing
     const int bob = ((int)fm::sin8((uint8_t)(now / 9)) > 215) ? 1 : 0;
-    drawCar(6, 35 + bob, (int)(scroll_ * 3));
+    drawCar(VPX, 37 + bob, (int)(scroll_ * 3));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -230,7 +235,7 @@ void DriveScene::drawSideCar(int ox, int oy, int spin) {
 
 void DriveScene::renderSide(uint32_t now) {
     const int speed = val(O_SPEED);
-    scroll_ += speed * 2;                       // quarter pixels per frame
+    scroll_ += speed;                           // quarter pixels per frame
     const int off = scroll_ >> 2;               // pixels the world has moved to the right
     // night sky
     for (int y = 0; y < GROUND; ++y) {

@@ -9,10 +9,11 @@
 struct DisplayTuning {
     uint8_t speedMHz = 8;       // pixel clock: 8, 16 or 20 MHz (lower = more tolerant of long cables)
     uint8_t latch = 12;         // extra blanking clocks around the latch (0 = library auto, 1..32)
-    bool clkphase = true;       // sample data on the other clock edge when false
+    bool clkphase = false;      // false = inverted clock phase: needed by this panel, otherwise the picture sits one column off
     bool doubleBuf = BoardConfig::USE_DOUBLE_BUFFER;
     uint8_t bits = 8;           // colour depth per channel (4..8): fewer bits = less RAM
     uint8_t minHz = 100;        // minimum refresh rate; higher = fewer DMA descriptors (less RAM), small loss in dark gradients
+    int8_t colShift = 0;        // picture shift in columns (-3..3, wraps around) if the panel shows the image off by a column
     uint8_t driver = BoardConfig::PANEL_DRIVER;   // fixed: the driver chip option made no difference on this panel
 
     static bool validSpeed(long v) { return v == 8 || v == 16 || v == 20; }
@@ -40,6 +41,8 @@ struct DisplayTuning {
         if (bt >= 4 && bt <= 8) t.bits = (uint8_t)bt;
         const int32_t hz = s.getInt("dsp.hz", t.minHz);
         if (hz >= 60 && hz <= 200) t.minHz = (uint8_t)hz;
+        const int32_t xo = s.getInt("dsp.xo", 0);
+        if (xo >= -3 && xo <= 3) t.colShift = (int8_t)xo;
         return t;
     }
     void confirm(SettingsStore& s) const { if (s.getInt("dsp.try", 0) != 0) s.putInt("dsp.try", 0); }
@@ -51,5 +54,6 @@ struct DisplayTuning {
         s.putInt("dsp.db", doubleBuf ? 1 : 0);
         s.putInt("dsp.hz", minHz);
         s.putInt("dsp.bits", bits);
+        s.putInt("dsp.xo", colShift);
     }
 };

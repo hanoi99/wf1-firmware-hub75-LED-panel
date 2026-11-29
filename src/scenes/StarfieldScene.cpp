@@ -1,10 +1,10 @@
 #include "StarfieldScene.h"
 
 StarfieldScene::StarfieldScene(DisplayDriver& display) : BaseScene(display) {
-    addRange("dens", "Sternanzahl", 1, 10, 6);
-    addRange("twinkle", "Funkeln", 1, 10, 5);
-    addToggle("mw", "Milchstraße", true);
-    addToggle("shoot", "Sternschnuppen", true);
+    addRange("dens", "Star count", 1, 10, 6);
+    addRange("twinkle", "Twinkle", 1, 10, 5);
+    addToggle("mw", "Milky Way", true);
+    addToggle("shoot", "Shooting stars", true);
     milky_ = scratch::block().bytes;
 }
 

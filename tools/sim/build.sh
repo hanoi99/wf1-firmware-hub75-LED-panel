@@ -1,5 +1,5 @@
 #!/bin/bash
-# Baut den Host-Simulator (g++). Aufruf: bash tools/sim/build.sh  -> build/sim
+# Builds the host simulator (g++). Usage: bash tools/sim/build.sh  -> build/sim
 set -e
 cd "$(dirname "$0")/../.."
 mkdir -p build

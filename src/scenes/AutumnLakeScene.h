@@ -9,7 +9,7 @@ class AutumnLakeScene : public BaseScene {
 public:
     explicit AutumnLakeScene(DisplayDriver& display);
     const char* id() const override { return "autumn"; }
-    const char* title() const override { return "Herbstbaum am See"; }
+    const char* title() const override { return "Autumn tree by the lake"; }
     uint16_t frameIntervalMs() const override { return 60; }
     void begin() override;
 

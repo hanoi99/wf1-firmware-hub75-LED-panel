@@ -1,5 +1,5 @@
 #pragma once
-// Minimale Arduino-Umgebung für den Host-Simulator (nur was Szenen/Manager brauchen).
+// Minimal Arduino environment for the host simulator (only what scenes/manager need).
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
@@ -73,6 +73,7 @@ public:
     bool startsWith(const String& o) const { return s_.rfind(o.s_, 0) == 0; }
     bool endsWith(const String& o) const { return s_.size() >= o.s_.size() && s_.compare(s_.size() - o.s_.size(), o.s_.size(), o.s_) == 0; }
     long toInt() const { return std::strtol(s_.c_str(), nullptr, 10); }
+    float toFloat() const { return (float)std::strtod(s_.c_str(), nullptr); }
     void trim() { size_t a = s_.find_first_not_of(" \t\r\n"); size_t b = s_.find_last_not_of(" \t\r\n"); s_ = a == std::string::npos ? "" : s_.substr(a, b - a + 1); }
     void remove(size_t idx, size_t count = (size_t)-1) { if (idx < s_.size()) s_.erase(idx, count); }
     void replace(char a, char b) { for (auto& c : s_) if (c == a) c = b; }

@@ -2,9 +2,9 @@
 
 PlasmaScene::PlasmaScene(DisplayDriver& display)
     : BaseScene(display), palette_(scratch::block().palette), dist_(scratch::block().bytes) {
-    addSelect("pal", "Farbpalette", "Nebula|Lava|Ozean|Regenbogen|Eis", 0);
-    addRange("speed", "Geschwindigkeit", 1, 10, 4);
-    addRange("scale", "Muster-Größe", 1, 10, 5);
+    addSelect("pal", "Palette", "Nebula|Lava|Ocean|Rainbow|Ice", 0);
+    addRange("speed", "Speed", 1, 10, 4);
+    addRange("scale", "Pattern size", 1, 10, 5);
 }
 
 void PlasmaScene::begin() {

@@ -12,7 +12,7 @@ struct DemoConfig {
 // demo playlist. Exactly one scene is active at a time.
 class SceneManager {
 public:
-    static constexpr uint8_t MAX_SCENES = 16;
+    static constexpr uint8_t MAX_SCENES = 20;
 
     bool add(IScene& scene);
     bool activate(const String& sceneId);

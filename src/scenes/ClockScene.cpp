@@ -11,9 +11,9 @@ void text(DisplayDriver& d, uint8_t size, const char* s, int x, int y, fm::RGB c
 }
 
 ClockScene::ClockScene(DisplayDriver& display, TimeService& time) : BaseScene(display), time_(time) {
-    addSelect("style", "Stil", "Digital|Analog", 0);
-    addToggle("h24", "24-Stunden-Format", true);
-    addToggle("secs", "Sekunden anzeigen", true);
+    addSelect("style", "Style", "Digital|Analog", 0);
+    addToggle("h24", "24-hour format", true);
+    addToggle("secs", "Show seconds", true);
     addColor("color", "Farbe", 0x50DCFF);
 }
 
@@ -21,8 +21,8 @@ void ClockScene::render(uint32_t now) {
     d_.clear();
     struct tm t{};
     if (!time_.getLocalTime(t)) {
-        text(d_, 1, "Warte auf", 7, 24, {255, 120, 80});
-        text(d_, 1, "Zeit (NTP)", 4, 34, {255, 120, 80});
+        text(d_, 1, "Waiting", 7, 24, {255, 120, 80});
+        text(d_, 1, "for NTP", 4, 34, {255, 120, 80});
         return;
     }
     if (val(O_STYLE) == 1) analog(t); else digital(t, now);

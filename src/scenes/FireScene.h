@@ -8,7 +8,7 @@ class FireScene : public BaseScene {
 public:
     explicit FireScene(DisplayDriver& display);
     const char* id() const override { return "fire"; }
-    const char* title() const override { return "Lagerfeuer"; }
+    const char* title() const override { return "Campfire"; }
     uint16_t frameIntervalMs() const override { return 50; }
     void begin() override;
 

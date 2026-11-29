@@ -65,5 +65,5 @@ const char* SceneManager::activeId() const {
 }
 
 const char* SceneManager::activeTitle() const {
-    return active_ == nullptr ? "Keine Szene" : active_->title();
+    return active_ == nullptr ? "No scene" : active_->title();
 }

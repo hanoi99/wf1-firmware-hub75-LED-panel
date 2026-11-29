@@ -7,7 +7,7 @@ class WarpScene : public BaseScene {
 public:
     explicit WarpScene(DisplayDriver& display);
     const char* id() const override { return "warp"; }
-    const char* title() const override { return "Hyperraum"; }
+    const char* title() const override { return "Hyperspace"; }
     uint16_t frameIntervalMs() const override { return 33; }
     void begin() override;
 

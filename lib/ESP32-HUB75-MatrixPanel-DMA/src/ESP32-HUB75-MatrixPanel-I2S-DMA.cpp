@@ -375,6 +375,13 @@ bool MatrixPanel_I2S_DMA::setupDMA(const HUB75_I2S_CFG &_cfg) {
 void IRAM_ATTR MatrixPanel_I2S_DMA::updateMatrixDMABuffer(uint16_t x_coord, uint16_t y_coord, uint8_t red, uint8_t green, uint8_t blue) {
     if (!initialized || x_coord >= PIXELS_PER_ROW || y_coord >= m_cfg.mx_height) return;
 
+    // WF1 patch: optional horizontal shift (wraps around) to compensate a panel whose picture sits one column off.
+    if (col_offset != 0) {
+        int xs = (int)x_coord + col_offset;
+        if (xs < 0) xs += PIXELS_PER_ROW; else if (xs >= (int)PIXELS_PER_ROW) xs -= PIXELS_PER_ROW;
+        x_coord = (uint16_t)xs;
+    }
+
     DO_BRIGHTNESS_COMPENSATION()
 
     x_coord = ESP32_TX_FIFO_POSITION_ADJUST(x_coord);

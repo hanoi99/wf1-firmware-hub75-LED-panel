@@ -17,9 +17,9 @@ inline int32_t toQ(double v) { return (int32_t)llround(v * (double)(1 << FRAC));
 
 MandelbrotScene::MandelbrotScene(DisplayDriver& display)
     : BaseScene(display), palette_(scratch::block().palette) {
-    addSelect("pal", "Farbpalette", "Feuer|Eis|Regenbogen|Psycho", 2);
-    addRange("speed", "Zoom-Tempo", 1, 10, 5);
-    addRange("cycle", "Farbwechsel", 0, 10, 4);
+    addSelect("pal", "Palette", "Fire|Ice|Rainbow|Psychedelic", 2);
+    addRange("speed", "Zoom speed", 1, 10, 5);
+    addRange("cycle", "Colour cycling", 0, 10, 4);
     buildPalette();
 }
 

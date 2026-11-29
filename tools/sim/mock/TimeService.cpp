@@ -1,7 +1,7 @@
-// Simulierte Zeit: epoch0 + sim_ms
+// Simulated time: epoch0 + sim_ms
 #include "services/TimeService.h"
 #include <cstdlib>
-time_t sim_epoch0 = 1793000000;   // wird von sim_main gesetzt
+time_t sim_epoch0 = 1793000000;   // set by sim_main
 static time_t now() { return sim_epoch0 + sim_ms / 1000; }
 void TimeService::begin() { setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1); tzset(); }
 void TimeService::update() {}

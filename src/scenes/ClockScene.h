@@ -7,7 +7,7 @@ class ClockScene : public BaseScene {
 public:
     ClockScene(DisplayDriver& display, TimeService& time);
     const char* id() const override { return "clock"; }
-    const char* title() const override { return "Uhr"; }
+    const char* title() const override { return "Clock"; }
     const char* category() const override { return "info"; }
     bool available() const override { return time_.isValid(); }
     uint16_t frameIntervalMs() const override { return 100; }

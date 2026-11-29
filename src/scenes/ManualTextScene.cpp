@@ -2,11 +2,11 @@
 #include "display/TextRenderer.h"
 
 ManualTextScene::ManualTextScene(DisplayDriver& display) : BaseScene(display) {
-    addSelect("font", "Schriftart", TextRenderer::FONT_CHOICES, 0);
-    addRange("size", "Größe", 1, 3, 1);
-    addSelect("dir", "Laufrichtung", "Links|Rechts|Hoch|Runter|Statisch|Pendeln", 0);
-    addSelect("fx", "Effekt", "Normal|Blinken|Pulsieren|Regenbogen|Farbverlauf", 0);
-    addRange("speed", "Geschwindigkeit", 1, 10, 4);
+    addSelect("font", "Font", TextRenderer::FONT_CHOICES, 0);
+    addRange("size", "Size", 1, 3, 1);
+    addSelect("dir", "Direction", "Left|Right|Up|Down|Static|Bounce", 0);
+    addSelect("fx", "Effect", "Normal|Blink|Pulse|Rainbow|Gradient", 0);
+    addRange("speed", "Speed", 1, 10, 4);
     addColor("color", "Textfarbe", 0x33CCFF);
     addColor("bg", "Hintergrund", 0x000000);
 }

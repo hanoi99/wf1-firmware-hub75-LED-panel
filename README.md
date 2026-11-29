@@ -1,175 +1,148 @@
 # WF1 LED Matrix Firmware
 
-Eigene Firmware für den **Huidu WF1 (ESP32-S2)** und ein 64×64-HUB75-Panel. Das Projekt wird lokal mit PlatformIO entwickelt. Die Firmware startet jeweils genau eine ausgewählte Szene; diese bleibt aktiv, bis eine andere Szene gewählt wird. Die Auswahl und wichtige Einstellungen werden in NVS gespeichert.
+Custom firmware for the **Huidu HD-WF1 (ESP32-S2)** driving a **64×64 HUB75 LED panel**. It is developed locally with PlatformIO. Exactly one scene runs at a time; the selection and all settings are stored in NVS and survive reboots. Everything is controlled from a small web UI.
 
-> Stand `0.2.0-dev`: Alle Szenen aus dem Entwicklungsplan sind implementiert. Sie wurden im Host-Simulator (`tools/sim`) und per Syntaxprüfung getestet, **aber noch nicht auf echter Hardware und nicht mit PlatformIO gebaut** (siehe „Prüfung“).
+> Status `0.2.x-dev`: runs on real hardware (WF1 + 64×64 panel). Not every change is verified with a real PlatformIO build before delivery; the host tools in `tools/` catch most mistakes (see "Checks without hardware").
 
-## Funktionen
+## Features
 
-**Szenen** (immer genau eine aktiv, Auswahl wird gespeichert):
+**Scenes** (one active at a time):
 
-| ID | Szene | Einstellungen (Auswahl) |
+| ID | Scene | Options |
 |---|---|---|
-| `text` | Text | 10 Schriftarten (inkl. Umlaute), Größe, Laufrichtung (←, →, ↑, ↓, statisch, pendeln), Geschwindigkeit, Effekt (blinken, pulsieren, Regenbogen, Verlauf), Farbe, Hintergrund; mehrzeilig |
-| `clock` | Uhr | digital oder analog, 12/24 h, Sekunden, Farbe |
-| `world` | Weltzeituhr | Weltkarte mit Tag/Nacht-Schattierung und Terminator-Kurve, Sonnenposition, Lokalzeit/UTC |
-| `fire` | Lagerfeuer | Palette, Flammenhöhe, Holzscheite, Funken |
-| `autumn` | Herbstlicher See | Baum am See mit fallenden Blättern |
-| `island` | Insel im Mond­licht | Insel, Meer, Mond in der Ecke |
-| `dog` | Hund mit Ball | Apportier-Schleife auf der Wiese (Wolken, Tempo) |
-| `drive` | Nachtfahrt | Dunkelgrüne Limousine, bewegte Straße, Laternen (Tempo, Laternen) |
-| `rain` | Matrix-Regen | Farbe, Geschwindigkeit |
-| `stars` | Sternenhimmel | funkelnde Sterne, Milchstraße, Sternschnuppen |
-| `warp` | Hyperraum | Geschwindigkeit, Schweif |
-| `plasma` | Plasma | Palette, Geschwindigkeit, Skalierung |
-| `mandel` | Mandelbrot | Zoom-Fahrt zu 4 Zielen, Palette |
+| `text` | Text | 10 fonts (incl. umlauts), size, direction (left/right/up/down/static/bounce), speed, effect (blink, pulse, rainbow, gradient), colour, background, multi-line |
+| `clock` | Clock | digital or analog, 12/24 h, seconds, colour |
+| `world` | World map | day/night terminator, sun position, home marker; minimal coastline style or filled map; optional clock line (local time / UTC) |
+| `fire` | Campfire | palette, flame height, wood (none / two logs / log pile), sparks |
+| `autumn` | Autumn tree by the lake | mood (sunset / morning / sunny), falling leaves, ripples |
+| `island` | Moon island | waves, stars, clouds |
+| `dog` | Dog with ball | a dog fetches a ball on a meadow (loop); clouds, speed, day or night |
+| `glow` | Glowing forest | mossy night forest with fireflies, drifting wisps and swaying ferns; wind, fireflies, wisps |
+| `hills` | Starry hills | twinkling and shooting stars, slow clouds, wind-swayed hills, cottage; wind, clouds, stars, shooting stars |
+| `stop` | Rainy bus stop | blond dog waiting in a bus shelter, street lamp with a cone of light, pine forest and clouds, puddles; rain amount, rain style (slow drops / comic hanging rain), lamp flicker, lightning |
+| `tree` | Camphor tree | the dog sits on top of the round crown of a giant camphor tree at night; mode stargazing or playing a flute with floating notes; clouds, wind, fireflies |
+| `drive` | Night drive | dark green saloon on a moving road with street lamps; side or front view, speed, lamps |
+| `iss` | ISS tracker | offline orbit model seeded once from a real position in the web UI; ground track, coordinates, minimal or filled map |
+| `rain` | Digital rain | colour, speed, density |
+| `stars` | Starry sky | twinkling stars, Milky Way, shooting stars |
+| `warp` | Hyperspace | speed, trail, colour |
+| `plasma` | Plasma | palette, speed, pattern size |
+| `mandel` | Mandelbrot | zoom flight to 4 targets, palette |
+| `sysinfo` | System info | on-panel diagnostics (version, reset reason, WiFi state, free heap); shown after boot, never part of the demo |
 
-**Demo-Modus:** wechselt automatisch zwischen frei wählbaren Szenen (Intervall einstellbar); Szenen ohne Daten (Uhr/Weltkarte ohne Zeit) werden übersprungen. Eine manuell gewählte Szene beendet die Demo.
+**Demo mode:** cycles through freely selectable scenes (adjustable interval). Scenes without data (clock / world map without time) are skipped. Picking a scene manually ends the demo.
 
-**Weiteres:** Weboberfläche aus LittleFS · WLAN-Einrichtung über die Weboberfläche mit Access-Point-Fallback `LED-Matrix-Setup` · optionales Web-Passwort · Double-Buffering (kein Flackern) · Boot-Loop-Schutz (nach 3 Abstürzen in Folge startet eine sichere Szene) · alle Einstellungen in NVS · BM8563-RTC + NTP.
+**Also:**
+- Web UI embedded in the firmware (gzip, no filesystem upload needed)
+- WiFi setup through the web UI, with the fallback access point `LED-Matrix-Setup` and a "Forget WiFi & restart" button
+- Optional password for the web UI/API (HTTP Basic, user `admin`)
+- Panel timing card in the UI (pixel clock, latch blanking, clock phase, colour depth, refresh rate, double buffer). A change is a *trial*: if the board does not run stably for 30 s afterwards, the defaults are restored automatically
+- Boot-loop protection: after 3 unstable boots in a row a safe scene is started
+- BM8563 RTC + NTP time
 
-## Voraussetzungen
+## Requirements
 
-- VS Code mit PlatformIO
-- Huidu WF1 (ESP32-S2)
-- 64×64 HUB75-Panel
-- Separate, ausreichend dimensionierte 5-V-Versorgung für das Panel; die Stromversorgung muss zur Matrix passen
+- VS Code with the PlatformIO extension (or the PlatformIO CLI)
+- Huidu HD-WF1 (ESP32-S2)
+- 64×64 HUB75 panel with a separate 5 V supply sized for the panel
 
-## Lokal verwaltete Bibliotheken
+## Quick start
 
-Die vom Firmware-Code verwendeten Arduino-Bibliotheken liegen unter `lib/` und
-werden nicht bei jedem Build von ihren Upstream-Git-Repositories geladen. Zum
-Übergang werden die exakt aufgelösten Versionen aus dem bestehenden
-PlatformIO-Cache übernommen:
+1. Copy `src/secrets.h.example` to `src/secrets.h` and adjust it (all values are optional):
 
-```bash
-bash scripts/vendor-dependencies.sh
-```
+   ```cpp
+   #define WIFI_SSID "your-wifi"       // can also be entered in the web UI
+   #define WIFI_PASS "your-password"
+   // #define AP_PASS  "ledmatrix"     // password of the setup access point (min. 8 characters)
+   // #define WEB_PASS "change-me"     // protects the web UI/API (user "admin")
+   ```
 
-Das Skript kopiert HUB75-DMA, BM8563 RTC, Adafruit GFX und Adafruit BusIO aus
-`.pio/libdeps/huidu_hd_wf1` nach `lib/`. Deshalb muss mindestens ein
-erfolgreicher PlatformIO-Build mit diesen Abhängigkeiten zuvor erfolgt sein.
-Die Original-Manifeste, Copyright-Hinweise und Lizenzdateien werden mitkopiert.
-Details stehen in `third_party/THIRD_PARTY_NOTICES.md`.
+   `src/secrets.h` is git-ignored and never committed. Without credentials the board opens the setup access point `LED-Matrix-Setup` (192.168.4.1).
+2. Build and flash: `pio run -e huidu_hd_wf1 -t upload`
+3. Open `http://ledmatrix.local/` (mDNS, depends on your OS/network) or `http://<ip-of-the-board>/`.
 
-Die ESP32-Platform, das Arduino-Framework und der Compiler bleiben bewusst
-separat und sind in `platformio.ini` auf den getesteten Platform-Commit
-gepinnt. Das ist Build-Infrastruktur und keine zur Laufzeit geladene
-Anwendungsbibliothek.
+The web UI is compiled into the firmware (`scripts/embed_ui.py` runs on every build), so `uploadfs` is not needed. To serve the UI from LittleFS while developing it, add `-DWEB_UI_FROM_FS` to `build_flags` and run `pio run -t uploadfs`.
 
-## Auf ein bestehendes geklontes Repository anwenden
-
-Das ursprüngliche Refactor-Paket enthält die neue Projektstruktur auf der Archivebene (ohne `.git`). Im Stammverzeichnis deines bestehenden Klons entpacken und das Migrationsskript einmalig ausführen:
-
-```bash
-unzip -o wf1-project-refactor-v0.1.0.zip -d .
-bash scripts/migrate-refactor.sh
-```
-
-Für nachfolgende Updates genügt es, das jeweilige Update-ZIP im Projektstamm zu entpacken. Das bestehende `.git`-Verzeichnis und deine lokale `src/secrets.h` bleiben dabei erhalten.
-
-Das Skript übernimmt vorhandene Zugangsdaten aus `src/wf1wf2demo/secrets.h` nach `src/secrets.h`, sofern die neue Datei noch nicht existiert, und entfernt danach den alten, nicht mehr benötigten monolithischen Quellcodeordner. Die alte Hauptdatei bleibt zusätzlich unter `reference/legacy/` als nicht mitgebauter Vergleich erhalten.
-
-## WLAN einrichten
-
-Die Datei `src/secrets.h.example` nach `src/secrets.h` kopieren und Zugangsdaten eintragen:
-
-```cpp
-#define WIFI_SSID "dein-wlan"
-#define WIFI_PASS "dein-passwort"
-```
-
-`src/secrets.h` ist in `.gitignore` eingetragen und wird nicht in Git übernommen. Ohne Zugangsdaten kompiliert die Firmware, bleibt aber offline.
-
-## Kompilieren
-
-```bash
-pio run -e huidu_hd_wf1
-```
-
-## LittleFS-Weboberfläche übertragen
-
-Die Webdateien liegen in `data/`. Nach der Firmware-Partitionierung müssen sie einmalig auf das LittleFS-Dateisystem übertragen werden:
-
-```bash
-pio run -e huidu_hd_wf1 -t uploadfs
-```
-
-Das Übertragen des Dateisystems ist getrennt vom Firmware-Upload. Beim lokalen Entwickeln können die Webdateien geändert und erneut mit `uploadfs` übertragen werden.
-
-## Lokaler Zugriff
-
-Im selben Netzwerk:
-
-- `http://ledmatrix.local/` (mDNS; je nach Betriebssystem/Netzwerkunterstützung)
-- alternativ `http://<IP-Adresse-des-WF1>/`
-
-API (Formulardaten `application/x-www-form-urlencoded`):
-
-- `GET /api/status` – alles: `scene`, `brightness`, `text`, `demo{on,sec,ids}`, `sys{ip,heap,rssi,up,...}`, `scenes[]` mit `opts[]`
-- `GET /api/state` – leichtes Polling: `scene`, `demo`, `note`, `heap`, `rssi`, `up`
-- `POST /api/scene` `id=<szene>`
-- `POST /api/option` `scene`, `key`, `value`
-- `POST /api/text` `text` (max. 240 Bytes, UTF-8)
-- `POST /api/brightness` `value` 1–180
-- `POST /api/demo` `on`, `sec`, `ids` (kommagetrennt, leer = alle)
-- `GET/POST /api/wifi` (inkl. Netzliste), `POST /api/wifi/scan`
-
-## Architektur
-
-```text
-src/
-├── main.cpp                 # Zusammensetzen und Start der Anwendung
-├── app/                     # SceneManager
-├── board/                   # WF1-Pins und Displayparameter
-├── display/                 # HUB75-DMA-Abstraktion
-├── network/                 # WLAN und HTTP-Weboberfläche/API
-├── scenes/                  # Display-Szenen (je begin/update/end + Optionen)
-├── services/                # Zeit, Sonnenstand, Weltkarte
-└── storage/                 # Persistente Einstellungen (NVS)
-
-data/
-├── index.html
-├── style.css
-└── app.js
-```
-
-Jede Szene implementiert `begin()`, `update()` und `end()`. `SceneManager` aktiviert genau eine Szene. Neue Szenen werden registriert und müssen weder den Webserver noch die Displayinitialisierung kennen.
-
-## Technische Hinweise
-
-- Das Projekt zielt derzeit explizit auf den WF1. Die WF2-Pindatei bleibt als Referenz im Repository, wird aber nicht mitgebaut.
-- Die Helligkeit ist bewusst auf 180/255 begrenzt. Vor einer Erhöhung muss die tatsächliche Panelversorgung sicher dimensioniert sein.
-- Die Animationen sind auf 64×64 Pixel und die begrenzten Ressourcen des ESP32-S2 ausgelegt. Neue Szenen sollten zeitgesteuert und ohne blockierende `delay()`-Schleifen arbeiten.
-- Die Uhrzeit wird intern als UTC geführt; `CET/CEST` wird nur für die lokale Anzeige angewendet.
-- Die Weboberfläche hat in dieser Entwicklungsstufe noch keine Anmeldung. Sie ist nur für ein vertrauenswürdiges lokales Netzwerk gedacht; keine Portfreigabe ins Internet einrichten.
-- Kein OTA-Update ist aktiviert. Firmware-Upload und Flashen am WF1 erfolgen erst nach gesonderter Prüfung der passenden WF1-Revision und des Backup-/Recovery-Wegs.
-
-## Herkunft und Danksagung
-
-Die WF1-Pinbelegung, die ursprüngliche HUB75-DMA-Integration und Teile der Geräteintegration wurden durch das Projekt [HD-WF1-WF2-LED-MatrixPanel-DMA](https://github.com/mrcodetastic/HD-WF1-WF2-LED-MatrixPanel-DMA) angeregt. Vielen Dank an MrCodetastic und die Maintainer der verwendeten Open-Source-Bibliotheken. Die frühere Demo-Datei liegt zur Referenz unter `reference/legacy/wf1wf2demo.cpp`; sie wird nicht kompiliert. Die vollständigen Drittanbieter-Hinweise, Versionen und Lizenzen stehen in `third_party/THIRD_PARTY_NOTICES.md`.
-
-## Prüfung ohne Hardware
-
-```bash
-bash tools/sim/build.sh && build/sim selftest          # Szenen im Host-Simulator
-python3 tools/sim/render_sheet.py out.png work "Feuer|fire|6000|3000"   # Bilder rendern
-bash tools/fwcheck.sh                                  # Typprüfung WLAN/Web/Tasks gegen Stubs
-bash tools/sim/webtest/build.sh && node tools/sim/webtest/ui_test.js   # Weboberfläche gegen echten WebController
-python3 tools/gen_worldmap.py ne_110m_land.geojson src/data/WorldMap.h   # Karte neu erzeugen
-```
-
-Der Simulator kompiliert die echten Szenen-Quelldateien. Er ersetzt keinen PlatformIO-Build: Flash-Größe (App-Partition 1,25 MB, siehe `partitions_noota.csv`), Speicherbedarf und Timing auf dem ESP32-S2 sind ungeprüft.
-
-## Erstes Flashen
-
-Beim ersten Flashen wird die Huidu-Originalfirmware überschrieben. Vorher ein Backup ziehen (Port anpassen) und die Flash-Größe prüfen:
+**First flash:** this overwrites the original Huidu firmware. Make a backup first (adjust the port):
 
 ```bash
 esptool.py --chip esp32s2 --port COMx flash_id
 esptool.py --chip esp32s2 --port COMx read_flash 0 0x400000 wf1-backup.bin
 ```
 
-Danach `pio run -t upload`. Die Weboberfläche ist (gzip) in die Firmware eingebettet (`scripts/embed_ui.py` läuft bei jedem Build), `uploadfs` ist nicht nötig. Zum Entwickeln direkt aus LittleFS: `-DWEB_UI_FROM_FS` in `build_flags` setzen und `pio run -t uploadfs`. Zeigt das Panel Müll, in `DisplayDriver.cpp` den Treiberchip setzen (`config.driver`, z. B. `FM6126A` oder `ICN2038S`).
+Home location (marker and DAY/NGT label on the world map): set it in the web UI card "Home position" (default: Frankfurt am Main).
 
-Heimatstandort für die Karten-Markierung: `HOME_LAT/HOME_LON` in `src/board/BoardConfig.h` (Standard: Berlin).
+**Troubleshooting**
+- Old WiFi settings survive flashing (they live in NVS). For a completely clean state run `pio run -t erase` before uploading.
+- Panel timing: defaults are 8 MHz, latch 12, inverted clock phase, 8 bit, double buffer, min. 100 Hz. If the picture sits one column off or the rightmost column looks odd, check "Clock phase" first, then "Picture shift". Free heap is shown in the UI and on the System info scene; WiFi needs a healthy amount of free RAM.
+
+## HTTP API
+
+Form data (`application/x-www-form-urlencoded`):
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/status` | everything: `scene`, `brightness`, `text`, `demo{on,sec,ids}`, `sys{ip,heap,rssi,up,...}`, `disp{...}`, `scenes[]` with `opts[]` |
+| `GET /api/state` | lightweight polling: `scene`, `demo`, `note`, `heap`, `rssi`, `up` |
+| `POST /api/scene` | `id=<scene>` |
+| `POST /api/option` | `scene`, `key`, `value` |
+| `POST /api/text` | `text` (max. 240 bytes, UTF-8) |
+| `POST /api/brightness` | `value` 1–180 |
+| `POST /api/demo` | `on`, `sec`, `ids` (comma separated, empty = all) |
+| `GET/POST /api/wifi`, `POST /api/wifi/scan`, `POST /api/wifi/forget` | WiFi setup |
+| `POST /api/home` | home position: `lat`, `lon` |
+| `POST /api/iss` | seed the ISS model: `lat`, `lon`, `dir=n|s` (heading); uses the current UTC time as seed time |
+| `POST /api/display` | panel timing: `spd`, `lat`, `clk`, `bits`, `hz`, `db`, `reset=1`; restarts the board |
+
+## Project layout
+
+```text
+src/
+├── main.cpp          # wiring and start-up
+├── app/              # SceneManager
+├── board/            # WF1 pins and display parameters
+├── display/          # HUB75 DMA driver wrapper, text renderer, fast math
+├── network/          # WiFi (NetworkService) and HTTP server (WebController)
+├── scenes/           # all scenes (IScene / BaseScene, shared scratch buffer, helpers)
+├── services/         # time, sun position
+├── storage/          # persistent settings (NVS)
+└── data/             # world map bitmap, generated embedded web UI
+data/                 # web UI sources (index.html, style.css, app.js)
+scripts/              # PlatformIO pre-script that embeds the UI
+tools/                # optional host tooling (see below)
+lib/                  # vendored third-party libraries
+docs/history/         # old patch notes
+```
+
+A scene implements `begin()`, `render(now)` and `present()` (via `BaseScene`) and declares its options with `addSelect` / `addRange` / `addToggle`. The web UI and the persistence pick the options up automatically. Register a new scene in `src/main.cpp` (and in `tools/sim/sim_main.cpp` / `tools/sim/webtest/web_contract.cpp` if you want it covered by the host checks).
+
+## Checks without hardware (optional)
+
+`tools/` is **not needed to build or flash** the firmware. It lets you test scenes and the web UI on a PC without a board. Needs `g++`, Python 3 with Pillow (`pip install pillow`) and Node.js.
+
+```bash
+bash tools/sim/build.sh && ./build/sim selftest                  # compile real scenes on the host and run them
+python3 tools/sim/render_sheet.py out.png work "Fire|fire|6000|3000"   # render a contact sheet: label|scene|durationMs|everyMs|key=value ...
+bash tools/fwcheck.sh                                            # type-check WiFi/web/task code against stubs
+bash tools/sim/webtest/build.sh && node tools/sim/webtest/ui_test.js    # web UI (app.js) against the real WebController
+python3 tools/gen_worldmap.py ne_110m_land.geojson src/data/WorldMap.h   # regenerate the map bitmap
+```
+
+The simulator compiles the real scene sources, but it does not replace a PlatformIO build: flash size, RAM use and timing on the ESP32-S2 are only verified on the device. After editing files in `data/`, run `python3 scripts/embed_ui.py` (or just build) to refresh `src/data/WebUiData.h`.
+
+## Vendored libraries
+
+The Arduino libraries live in `lib/` (HUB75 DMA, BM8563 RTC, Adafruit GFX, Adafruit BusIO) and are not downloaded on every build. `scripts/vendor-dependencies.sh` re-copies them from the PlatformIO cache after a build with temporary `lib_deps`; it is only needed when you want to update a library. The ESP32 platform commit is pinned in `platformio.ini`.
+
+## Notes
+
+- The project explicitly targets the WF1. The WF2 pin file stays as a reference only.
+- Brightness is capped at 180/255. Raise it only after validating the real power supply.
+- Scenes must be time driven and must not block with `delay()` loops.
+- Time is kept as UTC internally; CET/CEST is applied for display only.
+- The web UI has no login unless `WEB_PASS` is set. Use it only in a trusted local network and never expose it to the internet.
+- OTA updates are not enabled.
+
+## Credits
+
+The WF1 pin mapping, the original HUB75 DMA integration and parts of the device integration were inspired by [HD-WF1-WF2-LED-MatrixPanel-DMA](https://github.com/mrcodetastic/HD-WF1-WF2-LED-MatrixPanel-DMA). Thanks to MrCodetastic and the maintainers of the open-source libraries used. Full third-party notices, versions and licenses: `third_party/THIRD_PARTY_NOTICES.md`.

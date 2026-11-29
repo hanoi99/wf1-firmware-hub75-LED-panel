@@ -8,7 +8,7 @@ class StarfieldScene : public BaseScene {
 public:
     explicit StarfieldScene(DisplayDriver& display);
     const char* id() const override { return "stars"; }
-    const char* title() const override { return "Sternenhimmel"; }
+    const char* title() const override { return "Starry sky"; }
     uint16_t frameIntervalMs() const override { return 40; }
     void begin() override;
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Baut tools/sim/webtest -> build/web_contract (echter WebController + Szenen auf dem Host)
+# Builds tools/sim/webtest -> build/web_contract (real WebController + scenes on the host)
 set -e
 cd "$(dirname "$0")/../../.."
 mkdir -p build

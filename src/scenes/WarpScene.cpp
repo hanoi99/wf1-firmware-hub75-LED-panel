@@ -1,9 +1,9 @@
 #include "WarpScene.h"
 
 WarpScene::WarpScene(DisplayDriver& display) : BaseScene(display) {
-    addRange("speed", "Geschwindigkeit", 1, 10, 5);
-    addToggle("trail", "Schweif", true);
-    addSelect("color", "Farbe", "Weiß|Blau|Bunt", 1);
+    addRange("speed", "Speed", 1, 10, 5);
+    addToggle("trail", "Trail", true);
+    addSelect("color", "Colour", "White|Blue|Multicolour", 1);
 }
 
 void WarpScene::respawn(Star& s) {

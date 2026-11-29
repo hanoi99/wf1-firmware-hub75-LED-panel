@@ -1,7 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const say = (m) => { $('#message-status').textContent = m; };
-const CATS = { text: 'Text', info: 'Information', effect: 'Effekte' };
-const ICONS = { text: 'Aa', clock: '◷', world: '🌍', fire: '🔥', rain: '▥', stars: '✦', warp: '➤', plasma: '◍', mandel: '❂', autumn: '🍂', island: '🌙', dog: '🐕', drive: '🚗' };
+const CATS = { text: 'Text', info: 'Information', effect: 'Effects' };
 
 let status = null;      // letzter /api/status
 let sceneSig = '';
@@ -10,10 +9,10 @@ async function api(path, values) {
   const opt = values ? { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(values) } : { cache: 'no-store' };
   const r = await fetch(path, opt);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.ok === false) throw new Error(j.error || 'Fehler ' + r.status);
+  if (!r.ok || j.ok === false) throw new Error(j.error || 'Error ' + r.status);
   return j;
 }
-const fail = (e) => say('Fehler: ' + e.message);
+const fail = (e) => say('Error: ' + e.message);
 const active = () => status && status.scenes.find((s) => s.id === status.scene);
 
 function renderScenes() {
@@ -27,10 +26,9 @@ function renderScenes() {
     for (const s of list) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'scene-card' + (s.avail ? '' : ' off'); b.dataset.scene = s.id;
-      b.innerHTML = '<span class="scene-icon"></span><strong></strong><small></small>';
-      b.children[0].textContent = ICONS[s.id] || '✧';
-      b.children[1].textContent = s.title;
-      b.children[2].textContent = s.avail ? '' : 'nicht verfügbar';
+      b.innerHTML = '<strong></strong><small></small>';
+      b.children[0].textContent = s.title;
+      b.children[1].textContent = s.avail ? '' : 'unavailable';
       grid.append(b);
     }
     box.append(t, grid);
@@ -41,7 +39,7 @@ function control(sceneId, o) {
   const wrap = document.createElement('div');
   const label = document.createElement('label'); label.textContent = o.l;
   let el, out;
-  const send = async (v) => { try { await api('/api/option', { scene: sceneId, key: o.k, value: v }); o.v = Number(v); say('Gespeichert'); } catch (e) { fail(e); } };
+  const send = async (v) => { try { await api('/api/option', { scene: sceneId, key: o.k, value: v }); o.v = Number(v); say('Saved'); } catch (e) { fail(e); } };
   if (o.t === 'select') {
     el = document.createElement('select');
     o.c.split('|').forEach((txt, i) => el.add(new Option(txt, i)));
@@ -80,7 +78,7 @@ function renderDemo() {
   const d = status.demo;
   $('#demo-on').checked = d.on;
   if (document.activeElement !== $('#demo-sec')) { $('#demo-sec').value = d.sec; $('#demo-sec-out').textContent = d.sec; }
-  const ids = d.ids ? d.ids.split(',') : status.scenes.map((s) => s.id);  // leer = alle Szenen
+  const ids = d.ids ? d.ids.split(',') : status.scenes.map((s) => s.id);  // empty = all scenes
   const box = $('#demo-ids');
   box.replaceChildren(...status.scenes.map((s) => {
     const l = document.createElement('label'); l.className = 'chip';
@@ -101,24 +99,42 @@ function fmtUp(s) { return s < 3600 ? Math.floor(s / 60) + ' min' : Math.floor(s
 function renderSys() {
   const y = status.sys;
   $('#version').textContent = status.version;
-  $('#sys').textContent = `Heap ${(y.heap / 1024).toFixed(0)} KB · WLAN ${y.rssi ? y.rssi + ' dBm' : (y.ap ? 'Setup-AP' : 'offline')} · ${fmtUp(y.up)}`;
+  $('#sys').textContent = `Heap ${(y.heap / 1024).toFixed(0)} KB · WiFi ${y.rssi ? y.rssi + ' dBm' : (y.ap ? 'setup AP' : 'offline')} · ${fmtUp(y.up)}`;
 }
 
+function renderHome() {
+  const h = status.home; if (!h) return;
+  $('#home-state').textContent = `${h.lat}° / ${h.lon}°`;
+  if (document.activeElement !== $('#home-lat')) $('#home-lat').value = h.lat;
+  if (document.activeElement !== $('#home-lon')) $('#home-lon').value = h.lon;
+}
+$('#home-save').addEventListener('click', async () => {
+  try { await api('/api/home', { lat: $('#home-lat').value, lon: $('#home-lon').value }); say('Home position saved'); loadAll(); } catch (e) { fail(e); }
+});
+function renderIss() {
+  const i = status.iss; if (!i) return;
+  $('#iss-state').textContent = i.set ? 'set' : 'not set';
+  $('#iss-info').textContent = i.set ? `Now: ${i.lat}° / ${i.lon}° (seed ${i.age < 120 ? i.age + ' min' : Math.round(i.age / 60) + ' h'} ago)` : 'No position set yet. The ISS scene stays unavailable until you do.';
+}
+$('#iss-save').addEventListener('click', async () => {
+  try { await api('/api/iss', { lat: $('#iss-lat').value, lon: $('#iss-lon').value, dir: $('#iss-dir').value }); say('ISS position saved'); loadAll(); } catch (e) { fail(e); }
+});
 function renderDisp() {
   const d = status.disp; if (!d) return;
   $('#disp-state').textContent = d.db ? 'Double Buffer' : 'Single Buffer';
-  $('#disp-info').textContent = `Aktiv: ${d.spd} MHz, Latch ${d.lat}, ${d.bits} Bit, frei ${Math.round(d.heap/1024)} KB, ca. ${d.hz} Hz Bildwiederholrate, Double Buffer ${d.db ? 'aktiv' : 'NICHT aktiv'}` + (d.want && !d.db ? ' (angefordert, aber Speicher reichte nicht)' : '');
+  $('#disp-info').textContent = `Active: ${d.spd} MHz, latch ${d.lat}, ${d.bits} bit, ${Math.round(d.heap/1024)} KB free, approx. ${d.hz} Hz refresh, double buffer ${d.db ? 'on' : 'NOT active'}` + (d.want && !d.db ? ' (requested, but not enough memory)' : '');
   if (document.activeElement !== $('#disp-spd')) $('#disp-spd').value = String(d.spd);
   if (document.activeElement !== $('#disp-lat')) $('#disp-lat').value = d.lat;
   if (document.activeElement !== $('#disp-clk')) $('#disp-clk').value = d.clk ? '1' : '0';
+  if (document.activeElement !== $('#disp-xo')) $('#disp-xo').value = String(d.xo || 0);
   if (document.activeElement !== $('#disp-bits')) $('#disp-bits').value = String(d.wbits);
   if (document.activeElement !== $('#disp-hz')) $('#disp-hz').value = String(d.hzmin);
   if (document.activeElement !== $('#disp-db')) $('#disp-db').value = d.want ? '1' : '0';
 }
 async function dispApply(values) {
-  try { await api('/api/display', values); say('Gespeichert - Board startet neu …'); setTimeout(loadAll, 12000); } catch (e) { fail(e); }
+  try { await api('/api/display', values); say('Saved - board is restarting …'); setTimeout(loadAll, 12000); } catch (e) { fail(e); }
 }
-$('#disp-save').addEventListener('click', () => dispApply({ spd: $('#disp-spd').value, lat: $('#disp-lat').value, clk: $('#disp-clk').value, hz: $('#disp-hz').value, bits: $('#disp-bits').value, db: $('#disp-db').value }));
+$('#disp-save').addEventListener('click', () => dispApply({ spd: $('#disp-spd').value, lat: $('#disp-lat').value, clk: $('#disp-clk').value, xo: $('#disp-xo').value, hz: $('#disp-hz').value, bits: $('#disp-bits').value, db: $('#disp-db').value }));
 $('#disp-reset').addEventListener('click', () => dispApply({ reset: '1' }));
 
 async function loadAll() {
@@ -127,13 +143,13 @@ async function loadAll() {
     $('#connection').classList.add('online');
     $('#connection span:last-child').textContent = status.sys.ip;
     sceneSig = status.scene;
-    renderScenes(); renderActive(); renderSettings(); renderDemo(); renderSys(); renderDisp();
+    renderScenes(); renderActive(); renderSettings(); renderDemo(); renderSys(); renderDisp(); renderIss(); renderHome();
     if (document.activeElement !== $('#message')) { $('#message').value = status.text; updateCounter(); }
     $('#brightness').max = status.maxBrightness;
     if (document.activeElement !== $('#brightness')) { $('#brightness').value = status.brightness; $('#brightness-value').textContent = status.brightness; }
   } catch (e) {
     $('#connection').classList.remove('online');
-    $('#connection span:last-child').textContent = 'Nicht erreichbar';
+    $('#connection span:last-child').textContent = 'Unreachable';
   }
 }
 
@@ -146,27 +162,27 @@ async function poll() {
     status.sys.heap = st.heap; status.sys.rssi = st.rssi; status.sys.up = st.up; renderSys();
     const n = st.note ? ' · ' + st.note : '';
     $('#active-title').textContent = (a ? a.title : '–') + n;
-  } catch (e) { $('#connection').classList.remove('online'); $('#connection span:last-child').textContent = 'Nicht erreichbar'; }
+  } catch (e) { $('#connection').classList.remove('online'); $('#connection span:last-child').textContent = 'Unreachable'; }
 }
 
-function updateCounter() { $('#counter').textContent = `(${new TextEncoder().encode($('#message').value).length}/${status ? status.maxText : 240} Bytes)`; }
+function updateCounter() { $('#counter').textContent = `(${new TextEncoder().encode($('#message').value).length}/${status ? status.maxText : 240} bytes)`; }
 $('#message').addEventListener('input', updateCounter);
 
 $('#scene-groups').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-scene]'); if (!b) return;
-  try { await api('/api/scene', { id: b.dataset.scene }); say('Szene aktiviert'); await loadAll(); } catch (er) { fail(er); }
+  try { await api('/api/scene', { id: b.dataset.scene }); say('Scene activated'); await loadAll(); } catch (er) { fail(er); }
 });
 
 $('#text-send').addEventListener('click', async () => {
-  try { await api('/api/text', { text: $('#message').value }); await api('/api/scene', { id: 'text' }); say('Text angezeigt'); await loadAll(); } catch (e) { fail(e); }
+  try { await api('/api/text', { text: $('#message').value }); await api('/api/scene', { id: 'text' }); say('Text shown'); await loadAll(); } catch (e) { fail(e); }
 });
 
 $('#brightness').addEventListener('input', (e) => { $('#brightness-value').textContent = e.target.value; });
-$('#brightness').addEventListener('change', async (e) => { try { await api('/api/brightness', { value: e.target.value }); say('Helligkeit gespeichert'); } catch (er) { fail(er); } });
+$('#brightness').addEventListener('change', async (e) => { try { await api('/api/brightness', { value: e.target.value }); say('Brightness saved'); } catch (er) { fail(er); } });
 
 async function sendDemo(extra) {
   const ids = [...document.querySelectorAll('#demo-ids input:checked')].map((c) => c.value).join(',');
-  try { await api('/api/demo', Object.assign({ sec: $('#demo-sec').value, ids }, extra)); say('Demo gespeichert'); await loadAll(); } catch (e) { fail(e); }
+  try { await api('/api/demo', Object.assign({ sec: $('#demo-sec').value, ids }, extra)); say('Demo saved'); await loadAll(); } catch (e) { fail(e); }
 }
 $('#demo-on').addEventListener('change', (e) => sendDemo({ on: e.target.checked ? 1 : 0 }));
 $('#demo-sec').addEventListener('input', (e) => { $('#demo-sec-out').textContent = e.target.value; });
@@ -176,22 +192,22 @@ $('#demo-ids').addEventListener('change', () => sendDemo({}));
 async function wifiRefresh() {
   try {
     const w = await api('/api/wifi');
-    $('#wifi-info').textContent = w.connected ? `Verbunden mit „${w.ssid}“ (${w.ip})` : (w.ap ? `Nicht verbunden – Setup-AP aktiv (${w.ip})` : 'Nicht verbunden');
+    $('#wifi-info').textContent = w.connected ? `Connected to "${w.ssid}" (${w.ip})` : (w.ap ? `Not connected - setup AP active (${w.ip})` : 'Not connected');
     if (document.activeElement !== $('#wifi-ssid') && !$('#wifi-ssid').value) $('#wifi-ssid').value = w.ssid;
     $('#wifi-list').replaceChildren(...w.networks.map((n) => new Option(`${n.rssi} dBm${n.open ? ' (offen)' : ''}`, n.ssid)));
     return w;
   } catch (e) { return null; }
 }
 $('#wifi-scan').addEventListener('click', async () => {
-  try { await api('/api/wifi/scan', {}); say('Suche …'); for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 1000)); const w = await wifiRefresh(); if (w && !w.scanning) break; } say('Suche beendet'); } catch (e) { fail(e); }
+  try { await api('/api/wifi/scan', {}); say('Scanning …'); for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 1000)); const w = await wifiRefresh(); if (w && !w.scanning) break; } say('Scan finished'); } catch (e) { fail(e); }
 });
 $('#wifi-save').addEventListener('click', async () => {
-  try { await api('/api/wifi', { ssid: $('#wifi-ssid').value, pass: $('#wifi-pass').value }); $('#wifi-pass').value = ''; say('WLAN wird verbunden …'); setTimeout(wifiRefresh, 6000); } catch (e) { fail(e); }
+  try { await api('/api/wifi', { ssid: $('#wifi-ssid').value, pass: $('#wifi-pass').value }); $('#wifi-pass').value = ''; say('Connecting to WiFi …'); setTimeout(wifiRefresh, 6000); } catch (e) { fail(e); }
 });
 
 $('#wifi-forget').addEventListener('click', async () => {
-  if (typeof confirm === 'function' && !confirm('Gespeichertes WLAN löschen und neu starten?')) return;
-  try { await api('/api/wifi/forget', {}); say('WLAN gelöscht – Board startet neu. Bitte mit „LED-Matrix-Setup“ verbinden.'); } catch (e) { fail(e); }
+  if (typeof confirm === 'function' && !confirm('Delete the saved WiFi network and restart?')) return;
+  try { await api('/api/wifi/forget', {}); say('WiFi deleted - board is restarting. Please connect to "LED-Matrix-Setup".'); } catch (e) { fail(e); }
 });
 
 loadAll().then(wifiRefresh);

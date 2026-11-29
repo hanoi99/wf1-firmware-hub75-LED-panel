@@ -2,13 +2,13 @@
 
 #include "BaseScene.h"
 
-// Night drive: a dark green sedan seen diagonally from the front (or from the side), the road with its dashed centre
+// Night drive: a dark green sedan seen straight from the front (or from the side), the road with its dashed centre
 // line streaming towards the viewer and street lamps passing by. Fully procedural.
 class DriveScene : public BaseScene {
 public:
     explicit DriveScene(DisplayDriver& display);
     const char* id() const override { return "drive"; }
-    const char* title() const override { return "Nachtfahrt"; }
+    const char* title() const override { return "Night drive"; }
     uint16_t frameIntervalMs() const override { return 40; }
     void begin() override;
 

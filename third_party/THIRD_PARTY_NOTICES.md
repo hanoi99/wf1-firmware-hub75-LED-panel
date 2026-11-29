@@ -29,7 +29,10 @@ change independently.
 
 The initial WF1/WF2 demonstration and device-specific integration were based
 on the project `mrcodetastic/HD-WF1-WF2-LED-MatrixPanel-DMA`. Its attribution,
-license and retained legacy reference are documented in the root README and
-`reference/legacy/`. This project retains the root GPL-3.0 license and the
+license and acknowledgment are documented in the root README. This project retains the root GPL-3.0 license and the
 upstream copyright/license notices. Acknowledgment does not replace any
 applicable license obligations.
+
+## Local patches
+
+- `lib/ESP32-HUB75-MatrixPanel-DMA`: added `int8_t col_offset` (public member) and its use at the top of `updateMatrixDMABuffer(x, y, r, g, b)` to shift the picture horizontally (wraps around). Marked with "WF1 patch" in the source. Re-apply after updating the library.

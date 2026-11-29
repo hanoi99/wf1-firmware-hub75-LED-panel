@@ -7,15 +7,17 @@
 #include "display/DisplayDriver.h"
 #include "network/NetworkService.h"
 #include "scenes/ManualTextScene.h"
+#include "services/HomeLocation.h"
+#include "services/IssOrbit.h"
 #include "services/TimeService.h"
 #include "storage/SettingsStore.h"
 
 class WebController {
 public:
     WebController(SceneManager& scenes, ManualTextScene& textScene, DisplayDriver& display,
-                  SettingsStore& settings, NetworkService& network, TimeService& time)
+                  SettingsStore& settings, NetworkService& network, TimeService& time, IssOrbit& iss, HomeLocation& home)
         : scenes_(scenes), textScene_(textScene), display_(display),
-          settings_(settings), network_(network), time_(time) {}
+          settings_(settings), network_(network), time_(time), iss_(iss), home_(home) {}
     void begin();
     void update();
 
@@ -27,6 +29,8 @@ private:
     SettingsStore& settings_;
     NetworkService& network_;
     TimeService& time_;
+    IssOrbit& iss_;
+    HomeLocation& home_;
 
     bool authorized();
     void route(const char* uri, HTTPMethod method, void (WebController::*handler)());
@@ -41,6 +45,8 @@ private:
     void setBrightness();
     void setDemo();
     void postDisplay();
+    void postIss();
+    void postHome();
     void getWifi();
     void postWifi();
     void postWifiScan();
